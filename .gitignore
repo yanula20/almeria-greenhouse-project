@@ -66,3 +66,6 @@ notebooks/*-checkpoint.ipynb
 *.swo
 .DS_Store
 Thumbs.db
+
+# --- Host-specific dev tools (Mac-only) ----------------------
+/sync-to-baylan.sh

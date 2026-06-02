@@ -1,0 +1,89 @@
+{
+  "pnoa": {
+    "path": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1058_2.tif",
+    "crs": "EPSG:25830",
+    "bounds": [
+      527810.0,
+      4067078.0,
+      542850.0,
+      4076550.0
+    ],
+    "width": 60160,
+    "height": 37888,
+    "count": 3,
+    "dtype": "uint8",
+    "resolution": [
+      0.25,
+      0.25
+    ],
+    "nodata": null,
+    "xml_metadata": {
+      "file_identifier": "230720_PNOA_MA_OF_ETRS89_HU30_h25_1058_2",
+      "metadata_date": "2023-08-01",
+      "acquisition_date": "2023-07-20",
+      "crs": "http://www.opengis.net/def/crs/EPSG/0/25830",
+      "resolution_m": "0.25",
+      "sheet": "Mosaico a escala 1:25.000 de m\u00e1xima actualidad de la hoja 1058_2 de ortofotograf\u00eda del Plan Nacional de Ortofotograf\u00eda A\u00e9rea de Espa\u00f1a",
+      "organisation": "Instituto Geogr\u00e1fico Nacional (IGN)",
+      "source_xml": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1058_2.xml"
+    }
+  },
+  "s2": {
+    "path": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/sentinel2/S2_almeria_aug2022.tif",
+    "crs": "EPSG:25830",
+    "bounds": [
+      495530.0,
+      4056040.0,
+      540230.0,
+      4089430.0
+    ],
+    "width": 4470,
+    "height": 3339,
+    "count": 10,
+    "dtype": "uint16",
+    "resolution": [
+      10.0,
+      10.0
+    ],
+    "nodata": 65535.0,
+    "crop_shape": [
+      10,
+      947,
+      1242
+    ]
+  },
+  "polygons": {
+    "path": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/polygons/Invernaderos_historico/InfGeografica/InfVectorial/Gpkg/invernaderos.gpkg",
+    "total_features": 25915,
+    "features_in_tile": 716,
+    "tile_coverage_fraction": 0.2852121700302704,
+    "inv_tp_counts": {
+      "Invernadero de estructura permanente": 667,
+      "Invernaderos y cultivos bajo pl\u00e1stico": 47,
+      "Invernadero de estructura itinerante o temporal": 2
+    },
+    "fuente_counts": {
+      "SIGPAC_2024 + sipna20_2024_01": 599,
+      "sipna20_2024_01": 70,
+      "SIGPAC_2024": 47
+    }
+  },
+  "alignment": {
+    "all_modalities_epsg25830": true,
+    "tile_bbox": [
+      527810.0,
+      4067078.0,
+      542850.0,
+      4076550.0
+    ],
+    "zoom_centre": [
+      535395.6378439413,
+      4071723.2132111364
+    ],
+    "zoom_size_m": 500
+  },
+  "figures": [
+    "/home/moore/Documents/moore/almeria-greenhouse-project/docs/qc/PNOA_MA_OF_ETRS89_HU30_h25_1058_2/01_overview.png",
+    "/home/moore/Documents/moore/almeria-greenhouse-project/docs/qc/PNOA_MA_OF_ETRS89_HU30_h25_1058_2/02_zoom_inset.png"
+  ]
+}

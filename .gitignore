@@ -1,0 +1,68 @@
+# ============================================================
+# Almería Greenhouse Project — .gitignore
+# ============================================================
+
+# --- Environment (host-specific, never commit) -----------------
+.env
+.env.local
+.env.*.local
+
+# --- Python --------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# --- Virtualenvs ---------------------------------------------
+.venv/
+venv/
+env/
+
+# --- Data (large, regenerable from sources) ------------------
+data/almeria_dataset/raw/
+data/almeria_dataset/processed/
+*.tif
+*.tiff
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.parquet
+*.h5
+
+# --- Trained model artefacts ---------------------------------
+checkpoints/
+outputs/
+experiments/**/runs/
+experiments/**/checkpoints/
+experiments/**/wandb/
+experiments/**/logs/
+*.ckpt
+*.pth
+*.pt
+*.safetensors
+
+# --- Logs and experiment tracking ----------------------------
+*.log
+logs/
+wandb/
+mlruns/
+
+# --- Jupyter scratch (notebooks themselves are tracked) ------
+notebooks/scratch/
+notebooks/*-checkpoint.ipynb
+
+# --- IDE and OS ----------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

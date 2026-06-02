@@ -1,0 +1,50 @@
+# experiments/baselines/pnoa_unet/config.yaml
+#
+# Baseline 2: PNOA aerial-only U-Net.
+# 3-band 512x512 RGB input -> 1-channel logits at 512x512.
+# The "what if you had aerial coverage everywhere" upper bound.
+
+name: pnoa_unet
+description: PNOA-only U-Net baseline (3-band RGB, 512x512 patches, ResNet-18 encoder, ImageNet pretrained).
+seed: 42
+
+model:
+  name: pnoa_unet
+  kwargs:
+    encoder_name: resnet18
+    encoder_weights: imagenet     # PNOA is RGB so ImageNet weights apply directly
+    encoder_depth: 5              # standard smp depth; 512/32=16 feature maps at bottleneck
+
+data:
+  aerial_size: 512
+  batch_size: 16                  # 3x512x512 inputs comfortably fit at this size
+  num_workers: 8
+  pin_memory: true
+
+training:
+  max_epochs: 50
+  precision: bf16-mixed
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  log_every_n_steps: 10
+  check_val_every_n_epoch: 1
+  deterministic: false
+
+optimizer:
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+
+scheduler:
+  T_max: 50
+  eta_min: 1.0e-6
+
+loss:
+  pos_weight: null
+
+wandb:
+  group: pnoa_unet
+  tags:
+    - baseline
+    - pnoa-only
+    - phase5

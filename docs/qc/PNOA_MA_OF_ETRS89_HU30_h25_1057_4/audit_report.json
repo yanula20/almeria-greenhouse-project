@@ -1,0 +1,88 @@
+{
+  "pnoa": {
+    "path": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1057_4.tif",
+    "crs": "EPSG:25830",
+    "bounds": [
+      498080.0,
+      4057792.0,
+      513120.0,
+      4067200.0
+    ],
+    "width": 60160,
+    "height": 37632,
+    "count": 3,
+    "dtype": "uint8",
+    "resolution": [
+      0.25,
+      0.25
+    ],
+    "nodata": null,
+    "xml_metadata": {
+      "file_identifier": "230720_PNOA_MA_OF_ETRS89_HU30_h25_1057_4",
+      "metadata_date": "2023-08-01",
+      "acquisition_date": "2023-07-20",
+      "crs": "http://www.opengis.net/def/crs/EPSG/0/25830",
+      "resolution_m": "0.25",
+      "sheet": "Mosaico a escala 1:25.000 de m\u00e1xima actualidad de la hoja 1057_4 de ortofotograf\u00eda del Plan Nacional de Ortofotograf\u00eda A\u00e9rea de Espa\u00f1a",
+      "organisation": "Instituto Geogr\u00e1fico Nacional (IGN)",
+      "source_xml": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1057_4.xml"
+    }
+  },
+  "s2": {
+    "path": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/sentinel2/S2_almeria_aug2022.tif",
+    "crs": "EPSG:25830",
+    "bounds": [
+      495530.0,
+      4056040.0,
+      540230.0,
+      4089430.0
+    ],
+    "width": 4470,
+    "height": 3339,
+    "count": 10,
+    "dtype": "uint16",
+    "resolution": [
+      10.0,
+      10.0
+    ],
+    "nodata": 65535.0,
+    "crop_shape": [
+      10,
+      941,
+      1504
+    ]
+  },
+  "polygons": {
+    "path": "/home/moore/Documents/moore/almeria-greenhouse-project/data/almeria_dataset/raw/polygons/Invernaderos_historico/InfGeografica/InfVectorial/Gpkg/invernaderos.gpkg",
+    "total_features": 25915,
+    "features_in_tile": 208,
+    "tile_coverage_fraction": 0.14825062731489144,
+    "inv_tp_counts": {
+      "Invernadero de estructura permanente": 194,
+      "Invernaderos y cultivos bajo pl\u00e1stico": 14
+    },
+    "fuente_counts": {
+      "SIGPAC_2024 + sipna20_2024_01": 164,
+      "sipna20_2024_01": 30,
+      "SIGPAC_2024": 14
+    }
+  },
+  "alignment": {
+    "all_modalities_epsg25830": true,
+    "tile_bbox": [
+      498080.0,
+      4057792.0,
+      513120.0,
+      4067200.0
+    ],
+    "zoom_centre": [
+      503542.93862139824,
+      4066540.688722803
+    ],
+    "zoom_size_m": 500
+  },
+  "figures": [
+    "/home/moore/Documents/moore/almeria-greenhouse-project/docs/qc/PNOA_MA_OF_ETRS89_HU30_h25_1057_4/01_overview.png",
+    "/home/moore/Documents/moore/almeria-greenhouse-project/docs/qc/PNOA_MA_OF_ETRS89_HU30_h25_1057_4/02_zoom_inset.png"
+  ]
+}

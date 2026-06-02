@@ -1,0 +1,55 @@
+# experiments/baselines/naive_fusion_unet/config.yaml
+#
+# Baseline 3: Naive bilinear-upsample fusion U-Net.
+# Bilinearly upsamples 10-band Sentinel-2 (64x64) -> 512x512, concatenates
+# with PNOA RGB (3x512x512), trains a single U-Net on the 13-channel
+# composite. This is the methodologically naive cross-resolution fusion
+# that Milestone 2's principled method is expected to outperform.
+
+name: naive_fusion_unet
+description: Naive bilinear-upsample-then-concat fusion U-Net (10 S2 + 3 PNOA = 13 channels, 512x512).
+seed: 42
+
+model:
+  name: naive_fusion_unet
+  kwargs:
+    target_size: 512
+    s2_channels: 10
+    aerial_channels: 3
+    encoder_name: resnet18
+    encoder_weights: null         # 13-channel input; ImageNet pretraining doesn't transfer cleanly
+    encoder_depth: 5
+
+data:
+  aerial_size: 512                # MUST match model.target_size for shapes to line up
+  batch_size: 16
+  num_workers: 8
+  pin_memory: true
+
+training:
+  max_epochs: 50
+  precision: bf16-mixed
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  log_every_n_steps: 10
+  check_val_every_n_epoch: 1
+  deterministic: false
+
+optimizer:
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+
+scheduler:
+  T_max: 50
+  eta_min: 1.0e-6
+
+loss:
+  pos_weight: null
+
+wandb:
+  group: naive_fusion_unet
+  tags:
+    - baseline
+    - fusion
+    - phase5

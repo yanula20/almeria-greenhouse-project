@@ -1,0 +1,112 @@
+# =============================================================================
+# docker/docker-compose.yml
+# Almería greenhouse benchmark — compose configuration
+#
+# The single service `train` is reused for every workflow (training,
+# evaluation, interactive shell, jupyter, ...) by overriding `command` at
+# the make-target level. This keeps the GPU + mount + environment setup
+# in one place.
+#
+# Project source is mounted live so iteration doesn't require rebuilds.
+# Heavy data and outputs are also mounted so checkpoints and metrics
+# survive container teardown.
+#
+# GPU access uses Docker Compose v2 `deploy.resources` syntax with the
+# NVIDIA driver. The host must have NVIDIA Container Toolkit installed
+# (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
+# Verify with:  docker run --rm --gpus all nvidia/cuda:12.1.0-base-ubuntu22.04 nvidia-smi
+# =============================================================================
+
+services:
+  train:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: almeria-greenhouse:latest
+    container_name: almeria-train
+
+    # ---- GPU passthrough ------------------------------------------------
+    # Expose a single GPU only. baylan has 2x A6000 but GPU 1 typically has
+    # another user's process on it; passing both GPUs caused pin_memory and
+    # cuDNN init errors. Mirroring the Quaternion project's pattern:
+    # device_ids selects a specific GPU (default 0; override on CLI with
+    # `GPU=1 make train ...`). CUDA_VISIBLE_DEVICES is set in `environment:`
+    # to belt-and-suspenders constrain PyTorch's GPU discovery.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU:-0}"]
+              capabilities: [gpu]
+
+    # ---- Live source + data mounts -------------------------------------
+    volumes:
+      # Project code (editable inside the container — no rebuild needed
+      # to pick up Python changes).
+      - ../src:/workspace/src
+      - ../scripts:/workspace/scripts
+      - ../experiments:/workspace/experiments
+      - ../configs:/workspace/configs
+      - ../notebooks:/workspace/notebooks
+
+      # Data (raw, processed masks, patch samples, splits).
+      - ../data:/workspace/data
+
+      # Run artefacts (checkpoints, metrics, wandb local cache).
+      - ../outputs:/workspace/outputs
+      - ../checkpoints:/workspace/checkpoints
+      - ../docs:/workspace/docs
+
+      # Persist wandb credentials between container runs so the user
+      # doesn't have to re-login after `make build`.
+      - ${HOME}/.config/wandb:/root/.config/wandb
+
+      # Cache for any pretrained encoder weights pulled by smp / timm so
+      # they don't redownload on every fresh container.
+      - ${HOME}/.cache/torch:/root/.cache/torch
+
+    # ---- Environment ---------------------------------------------------
+    environment:
+      # Mirror the host ALMERIA_* path layout (these match the .env in
+      # the project root, but resolved to the container's /workspace mount).
+      - ALMERIA_PROJECT_ROOT=/workspace
+      - ALMERIA_DATA_ROOT=/workspace/data/almeria_dataset
+      - ALMERIA_RAW_DIR=/workspace/data/almeria_dataset/raw
+      - ALMERIA_PROCESSED_DIR=/workspace/data/almeria_dataset/processed
+      - ALMERIA_EXPERIMENTS_DIR=/workspace/data/almeria_dataset/experiments
+
+      # PYTHONPATH lets `import almeria` resolve to the mounted /workspace/src.
+      - PYTHONPATH=/workspace/src
+
+      # W&B API key passed through from the host shell or a host-side .env.
+      # If unset, training will fail with a clear wandb error rather than
+      # silently running offline.
+      - WANDB_API_KEY=${WANDB_API_KEY:-}
+      - WANDB_PROJECT=${WANDB_PROJECT:-almeria-greenhouse-baselines}
+      - WANDB_ENTITY=${WANDB_ENTITY:-}
+
+      # GPU constraint — see deploy.resources.reservations.devices.device_ids.
+      # CUDA_VISIBLE_DEVICES inside the container always points at the single
+      # passed-through device, which presents itself as cuda:0 regardless of
+      # which physical GPU was selected on the host.
+      - CUDA_VISIBLE_DEVICES=0
+
+      # Memory tuning lifted from the Quaternion project — `expandable_segments`
+      # reduces fragmentation in PyTorch's caching allocator and avoids OOM
+      # surprises during long training runs.
+      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+      # Runtime knobs.
+      - ALMERIA_NUM_WORKERS=${ALMERIA_NUM_WORKERS:-8}
+      - ALMERIA_RANDOM_SEED=${ALMERIA_RANDOM_SEED:-42}
+
+    # ---- Interactive niceties ------------------------------------------
+    working_dir: /workspace
+    tty: true
+    stdin_open: true
+    ipc: host                   # PyTorch dataloader shared-memory needs this
+    shm_size: 8gb               # also needed for multi-worker DataLoader
+
+    # ---- Default command (overridden by `make train`, etc.) ------------
+    command: bash

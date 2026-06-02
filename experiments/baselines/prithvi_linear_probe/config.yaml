@@ -1,0 +1,52 @@
+# experiments/baselines/prithvi_linear_probe/config.yaml
+#
+# Baseline 5: Frozen Prithvi-EO-1.0-100M + 1x1 conv head on Sentinel-2.
+# Uses IBM's TerraTorch toolkit to bypass the broken transformers AutoModel
+# path. See docs/foundation_models_notes.md for context.
+
+name: prithvi_linear_probe
+description: Frozen Prithvi-EO-1.0-100M (ViT-Base) loaded via TerraTorch, on Sentinel-2 bands B2-B7 resized to 224x224 with a time dimension of 1. Trained head is a single 1x1 conv mapping 768 -> 1, bilinearly upsampled to 512x512.
+seed: 42
+
+model:
+  name: prithvi_linear_probe
+  kwargs:
+    backbone_name: prithvi_eo_v1_100
+    output_size: 512
+    hidden_dim: 768
+
+data:
+  aerial_size: 512
+  batch_size: 16
+  num_workers: 8
+  pin_memory: true
+
+training:
+  max_epochs: 50
+  precision: bf16-mixed
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  log_every_n_steps: 10
+  check_val_every_n_epoch: 1
+  deterministic: false
+
+optimizer:
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+
+scheduler:
+  T_max: 50
+  eta_min: 1.0e-6
+
+loss:
+  pos_weight: null
+
+wandb:
+  group: prithvi_linear_probe
+  tags:
+    - baseline
+    - linear-probe
+    - prithvi
+    - s2-only
+    - phase5b

@@ -69,3 +69,6 @@ Thumbs.db
 
 # --- Host-specific dev tools (Mac-only) ----------------------
 /sync-to-baylan.sh
+
+# --- Personal study notes (kept local, not shared) -----------
+/docs/baselines_explainer.md

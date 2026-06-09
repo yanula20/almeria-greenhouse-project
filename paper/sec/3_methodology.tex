@@ -1,0 +1,145 @@
+\section{Dataset Construction}
+\label{sec:methodology}
+
+The dataset is constructed by combining three independent public
+services~--~PNOA, Sentinel-2 Level-2A, and the REDIAM greenhouse
+polygon layer~--~into geometrically aligned per-patch tensors. This
+section documents the source data, the pixel-aligned patch geometry,
+and the geographic train / validation / test partition.
+
+\subsection{Study Area}
+\label{sec:study-area}
+
+The Campo de Dalías plain in southwestern Almería is the densest
+contiguous plastic-greenhouse complex on Earth, covering roughly
+$\SI{300}{\square\kilo\meter}$ of effectively continuous greenhouse
+cover along the Mediterranean coast. We sample six MTN50 H25
+quadrants that span the principal greenhouse extent: $1058\text{-}1$,
+$1058\text{-}2$, $1058\text{-}3$, $1058\text{-}4$, $1057\text{-}2$,
+and $1057\text{-}4$. Each H25 quadrant corresponds to a
+$1{:}25{,}000$-scale Spanish topographic mapsheet quadrant of
+approximately \todo{verify total km$^2$} square kilometres of land
+area. The six quadrants collectively cover the agriculturally
+relevant portion of the plain while remaining tractably small for a
+benchmark.
+
+\subsection{Source Data}
+\label{sec:sources}
+
+\paragraph{PNOA aerial orthophotos.}
+The Spanish Plan Nacional de Ortofotografía Aérea (PNOA), administered
+by the Instituto Geográfico Nacional~(IGN), delivers $0.25$~m\,/\,px
+RGB orthorectified aerial mosaics under a CC~BY~$4.0$ licence. We use
+the most recent (2024) PNOA-MA flight over Andalucía, downloaded as
+the \texttt{PNOA\_MA\_OF\_ETRS89\_HU30} product. Each H25 quadrant
+arrives as a single GeoTIFF approximately
+$\todo{px}\times\todo{px}$ pixels in EPSG:25830 projection.
+
+\paragraph{Sentinel-2 Level-2A.}
+Sentinel-2 provides $10$~m\,/\,px optical surface reflectance under
+the ESA Copernicus open-data policy. We use the cloud-screened L2A
+product and select the ten bands $\{B2, B3, B4, B5, B6, B7, B8,
+B8A, B11, B12\}$, corresponding to visible, red-edge, near-infrared,
+and short-wave-infrared spectra. For each H25 quadrant we composite
+a cloud-free epoch synchronous with the PNOA flight date, following
+the procedure described in
+Section~\ref{sec:s2-compositing}.
+
+\paragraph{REDIAM greenhouse polygon layer.}
+The Junta de Andalucía REDIAM (Red de Información Ambiental de
+Andalucía) maintains a vector cartography of greenhouse polygons for
+the entire autonomous community. We use the most recently published
+release~\cite{TODO:rediam-greenhouse-cartography}, reprojected into
+EPSG:25830 to match the PNOA grid.
+
+\subsection{Sentinel-2 Compositing}
+\label{sec:s2-compositing}
+
+For each H25 quadrant we composite a single cloud-free Sentinel-2
+scene from acquisitions in the same calendar quarter as the PNOA
+flight. The composite uses Google Earth Engine to filter on the
+\texttt{SCL} (scene-classification layer) for each band, masking
+pixels labelled as cloud, cloud shadow, or saturated. Where multiple
+clean observations exist for a pixel, we take the
+\todo{median / max-NDVI / specify}.
+
+\subsection{Polygon Rasterization}
+\label{sec:masks}
+
+For each H25 quadrant, the REDIAM polygon layer is clipped to the
+quadrant footprint and rasterized at the native PNOA resolution
+($0.25$~m\,/\,px) using \texttt{rasterio.features.rasterize}.
+Greenhouse-interior pixels are assigned label $1$ and all other
+pixels label $0$. The resulting mask is exactly co-registered with
+the PNOA orthophoto at the pixel level and is the canonical
+ground-truth layer for the benchmark.
+
+\subsection{Paired-Patch Cutter}
+\label{sec:patch-cutter}
+
+The full quadrant-scale tensors are reduced to a per-sample dataset
+by a sliding-window patch cutter that operates on the Sentinel-2
+grid and is anchored to the geometry of the corresponding PNOA tile.
+For each quadrant we slide a $64 \times 64$-pixel window across the
+S2 footprint with a stride of $32$~pixels ($50\%$ overlap), which
+produces $\lfloor (W_{\text{S2}} - 64)/32\rfloor + 1$ windows along
+each axis. For the six quadrants this evaluates to $46 \times 28
+= 1{,}288$ candidate windows per quadrant, or $7{,}728$ candidates
+in total.
+
+For each candidate window we then construct the three modalities
+at their native resolutions over the same $640 \times 640$~m ground
+footprint: a $\mathbf{S2}\in\mathbb{R}^{10 \times 64 \times 64}$
+tensor of surface reflectance, a $\mathbf{A}\in\mathbb{R}^{3 \times
+2560 \times 2560}$ PNOA RGB orthophoto, and a $\mathbf{M}\in\{0,
+1\}^{2560 \times 2560}$ rasterized greenhouse mask.
+
+\subsection{Quality Filtering}
+\label{sec:filtering}
+
+Candidate patches are filtered to remove samples that would
+contaminate either training or evaluation. We drop a patch if any of
+the following conditions hold: (i) more than $\todo{X}\%$ of the S2
+pixels are flagged as cloud or cloud-shadow by the SCL layer; (ii)
+the PNOA tile contains nodata pixels (typically at quadrant edges or
+ocean); (iii) the patch is more than $\todo{X}\%$ water by S2
+band ratio; or (iv) the rasterized mask is flat (entirely $0$ or
+entirely $1$ across the patch interior). After filtering, $4{,}939$
+patches survive across the six quadrants.
+
+\subsection{Geographic Splits}
+\label{sec:splits}
+
+To prevent spatial leakage between training and evaluation, the
+dataset is partitioned at the H25-quadrant level rather than at the
+patch level. Three quadrants are assigned to training, one to
+validation, and two to testing:
+
+\medskip
+\noindent
+\begin{tabular}{ll}
+  Train  & $1058\text{-}1,\ 1058\text{-}2,\ 1058\text{-}3$ \\
+  Val    & $1058\text{-}4$ \\
+  Test   & $1057\text{-}2,\ 1057\text{-}4$ \\
+\end{tabular}
+\medskip
+
+The two test quadrants come from a different MTN50 sheet ($1057$)
+than train and validation ($1058$), so the test split measures
+generalisation across a meaningfully distinct geographic context
+rather than the easier case of nearby held-out patches. Patch counts
+per split after filtering are
+$\todo{n_\text{train}}$~/~$\todo{n_\text{val}}$~/~$\todo{n_\text{test}}$
+respectively.
+
+\subsection{Licensing and Availability}
+\label{sec:licensing}
+
+All three source layers are openly licensed. PNOA imagery is released
+under CC~BY~$4.0$ by IGN. Sentinel-2 imagery is released under the
+Copernicus open-data policy by ESA. The REDIAM greenhouse polygon
+layer is released under \todo{verify-license} by the Junta de
+Andalucía. We release the patch-level derived dataset under
+\todo{decide license, e.g. CC~BY~4.0} and the source code for the
+dataset-construction pipeline and the baseline models under the MIT
+licence. The dataset is available at \todo{URL}.

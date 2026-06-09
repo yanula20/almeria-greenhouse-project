@@ -1,0 +1,124 @@
+\section{Baseline Benchmark}
+\label{sec:experiments}
+
+We benchmark five baselines on the dataset. The suite spans
+trained-from-scratch U-Nets at the two resolutions, a naive
+cross-resolution fusion baseline, and frozen-encoder linear probes
+on each modality. All five share a common training recipe so that
+the gap between any two baselines reflects architectural and
+pretraining choices rather than differing tuning effort.
+
+\subsection{Baselines}
+\label{sec:baselines}
+
+\paragraph{Satellite U-Net (\textsc{s2\_unet}).}
+A standard U-Net~\cite{TODO:unet} with a $\text{ResNet-}18$
+backbone~\cite{TODO:resnet} consuming the $10$-band, $64 \times 64$
+S2 patch. The first convolution is reshaped to accept $10$ channels
+using the channel-broadcast trick from
+\texttt{segmentation\_models\_pytorch}~\cite{TODO:smp}. Encoder depth
+is capped at $3$ stages to avoid crushing the small spatial
+extent. The decoder outputs $64\times 64$ logits, which are bilinearly
+upsampled to the mask resolution ($512\times 512$) in the loss
+computation.
+
+\paragraph{Aerial U-Net (\textsc{pnoa\_unet}).}
+A vanilla U-Net with a ResNet-18 backbone consuming the
+$3$-channel PNOA RGB input resized to $512\times 512$. The encoder is
+ImageNet-pretrained because PNOA is natural-image-like RGB. Encoder
+depth is the standard $5$ stages.
+
+\paragraph{Naive fusion U-Net (\textsc{naive\_fusion\_unet}).}
+A single U-Net that consumes both modalities. The $64\times 64$ S2
+tensor is bilinearly upsampled to $512\times 512$, concatenated
+channel-wise with the $512\times 512$ PNOA RGB to form a $13$-channel
+input, and processed by a depth-$5$ ResNet-$18$ U-Net trained from
+random initialisation. This represents the simplest possible
+cross-resolution fusion and serves as a methodological lower bound
+for what principled fusion methods must beat.
+
+\paragraph{DINOv2 linear probe (\textsc{dinov2\_linear\_probe}).}
+A frozen DINOv2 ViT-B/$14$~\cite{TODO:dinov2}
+($\sim$$86$M parameters) consuming the PNOA RGB resized to
+$518\times 518$ (DINOv2's native size). The CLS token is dropped, the
+remaining $37\times 37$ patch tokens are reshaped into a feature
+grid, and a single $1\times 1$ convolution maps the $768$-dimensional
+features to per-pixel logits ($769$ trainable parameters). Logits are
+bilinearly upsampled to mask resolution.
+
+\paragraph{Prithvi linear probe (\textsc{prithvi\_linear\_probe}).}
+A frozen Prithvi-EO-$1.0$-$100$M~\cite{TODO:prithvi}
+($\sim$$100$M parameters) consuming a $6$-band subset
+($B2$-$B7$) of the S2 patch, resized to $224\times 224$ with a
+unit time dimension as the model expects. We load the backbone via
+the TerraTorch toolkit because the standard Hugging Face
+\texttt{AutoModel} path fails on the model's configuration. A
+$1\times 1$ convolution maps the $14\times 14$ patch-token features
+to per-pixel logits.
+
+\subsection{Training Recipe}
+\label{sec:training}
+
+All five baselines train for $50$ epochs with the AdamW optimiser
+(learning rate $10^{-3}$, weight decay $10^{-4}$,
+betas $(0.9, 0.999)$), a cosine learning-rate schedule annealing to
+$10^{-6}$, gradient-clip norm $1.0$, and \texttt{bf16}-mixed
+precision. The loss is \texttt{BCEWithLogitsLoss} computed at the
+mask resolution ($512\times 512$); logits at any other resolution
+are bilinearly upsampled before loss computation. The training-split
+positive-pixel proportion is approximately $74\%$, so we use
+unweighted BCE (no \texttt{pos\_weight}). All runs use the random
+seed $42$.
+
+The deliberate choice of an identical recipe across the five baselines
+removes ``baseline X was tuned harder than baseline Y'' as a possible
+explanation for the result gaps. Any IoU spread we observe reflects
+the architectures, pretrained features, and input modalities being
+compared.
+
+\subsection{Evaluation Protocol}
+\label{sec:eval-protocol}
+
+We evaluate at the PNOA spatial resolution ($512\times 512$) for all
+baselines, regardless of the model's native output resolution. Models
+that produce smaller logits maps are bilinearly upsampled before
+metric computation. We report mean intersection-over-union
+($\mathit{mIoU}$) on the test split as the primary metric, with the
+predicted mask binarised at the standard $0.5$ sigmoid threshold. We
+additionally report test-split BCE loss and F1 score for completeness.
+
+\subsection{Results}
+\label{sec:results}
+
+Table~\ref{tab:results} summarises the test-set performance of all
+five baselines. We highlight three observations that
+Section~\ref{sec:discussion} unpacks in detail.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Baseline                                      & Test mIoU  & Trainable params \\
+    \midrule
+    \textsc{pnoa\_unet}                           & $0.874$    & $\sim$$14$M    \\
+    \textsc{dinov2\_linear\_probe} (aerial)       & $0.870$    & $769$          \\
+    \textsc{s2\_unet}                             & $0.854$    & $\sim$$3.3$M   \\
+    \textsc{naive\_fusion\_unet}                  & $0.835$    & $\sim$$14.1$M  \\
+    \textsc{prithvi\_linear\_probe} (satellite)   & $0.808$    & $769$          \\
+    \bottomrule
+  \end{tabular}
+  \caption{Test-set mean IoU for the five baselines, evaluated at
+  $512\times 512$. Rows ordered by test performance.}
+  \label{tab:results}
+\end{table}
+
+First, the aerial U-Net ($0.874$) and the frozen DINOv2 linear probe
+on aerial input ($0.870$) are within $0.005$~mIoU of each other, even
+though the latter has only $769$ trainable parameters versus
+$\sim$$14$M in the former. Second, the naive fusion model ($0.835$)
+underperforms \emph{both} unimodal baselines (PNOA at $0.874$ and S2
+at $0.854$). Third, the frozen Prithvi probe ($0.808$) is the worst
+result in the suite~--~below the trained S2 U-Net by $0.046$~mIoU
+despite having approximately $30\times$ more total parameters in its
+encoder.

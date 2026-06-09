@@ -1,0 +1,96 @@
+\section{Discussion}
+\label{sec:discussion}
+
+Two findings in the baseline benchmark are methodologically suggestive
+for the cross-resolution multimodal segmentation problem that the
+dataset is designed to support.
+
+\subsection{Naive Fusion Underperforms Either Modality Alone}
+\label{sec:finding-naive-fusion}
+
+The naive bilinear-upsample-then-concatenate fusion baseline lands at
+$0.835$~mIoU, below both the PNOA-only U-Net ($0.874$) and the
+S2-only U-Net ($0.854$). A natural prior would be that more input
+information should yield equal-or-better performance: in the worst
+case, the fused model could route through the dominant modality and
+ignore the other. The empirical result is the opposite.
+
+We attribute this to a representational misalignment that bilinear
+upsampling does not resolve. After upsampling, the S2 tensor has
+$512 \times 512$ pixels but its \emph{effective} information content
+is the original $64 \times 64$ grid~--~the upsampling introduces no
+new spatial detail, only smoothing. When this smooth low-frequency
+tensor is concatenated with the high-resolution PNOA RGB and a single
+U-Net encoder processes the $13$-channel composite, the encoder
+must reconcile two channels groups that disagree about what each
+spatial location should look like at high frequencies. The encoder
+must, in effect, learn to ignore some channels at some scales and
+attend to them at others, which it appears not to do well with the
+$\sim$$14$M parameters and $50$ epochs of training available.
+
+This finding is the empirical motivation for the principled
+cross-resolution methods that the benchmark is designed to enable. Any
+method that genuinely exploits the multi-resolution structure of the
+input must clear the $0.835$~bar to be interesting, and ideally
+approach the $0.874$~aerial ceiling while inferring from
+satellite-only input at test time.
+
+\subsection{Asymmetric Pretraining Transfer}
+\label{sec:finding-asymmetric-transfer}
+
+The two frozen-encoder linear probes tell a more interesting story
+than ``pretrained features transfer well.'' On the aerial modality,
+the frozen DINOv2 encoder with $769$ trainable parameters reaches
+$0.870$~mIoU, essentially matching the fully trained ResNet-18 U-Net
+at $0.874$~mIoU. On the satellite modality, the frozen
+Prithvi-EO-1.0-100M encoder with the same $769$ trainable parameters
+reaches $0.808$~mIoU, well below the fully trained ResNet-18 U-Net
+at $0.854$~mIoU. The same linear-probe protocol applied to two
+foundation models of comparable size yields excellent transfer in one
+modality and poor transfer in the other.
+
+Several mechanisms plausibly contribute. Prithvi's pretraining task
+is masked autoencoding over HLS surface reflectance, and the
+reconstructive objective may bias the encoder's features toward
+pixel-detail preservation rather than class-discriminative
+representation. DINOv2 was pretrained with a discriminative
+self-distillation objective on a curated dataset that is closer in
+distribution to natural RGB imagery than to satellite multispectral.
+The pretraining distribution of Prithvi (HLS, global) also differs
+substantially from the Almería plastic-greenhouse spectrum, whose
+distinctive low-NIR / high-SWIR signature for plastic film may not
+be represented in the pretraining corpus. Finally, our Prithvi probe
+uses only $6$ of the $10$ S2 bands, dropping $B8$, $B8A$, $B11$, and
+$B12$, which carry vegetation- and moisture-relevant information that
+the satellite U-Net uses freely.
+
+The asymmetry has direct implications for how a deployed satellite-
+only model should be built. If domain-matched satellite foundation
+features were strong, the natural strategy would be to fine-tune
+Prithvi directly. Because they are not, more promising directions are
+to distil aerial features (which transfer well) into a satellite
+student~\cite{TODO:gupta-cross-modal-distillation}, or to fuse a
+satellite encoder trained from scratch with a spectral-domain
+encoder via cross-attention. Both of these are research directions
+that the dataset enables and that the benchmark numbers in
+Table~\ref{tab:results} provide a reference baseline for.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+Several caveats apply. First, the dataset covers a single biogeographic
+region (Campo de Dalías) and a single PNOA epoch (2024); generalisation
+to other plasticulture regions or to other years is untested. Second,
+the polygon ground-truth is itself a derived product with
+non-trivial update latency; some patches may contain greenhouses that
+post-date the most recent REDIAM update or include polygons whose
+exact boundaries differ slightly from current ground reality. Third,
+the test split contains two H25 quadrants, which gives the reported
+mIoU a meaningful but limited statistical precision; a future
+expansion to additional quadrants would tighten the confidence
+intervals on between-baseline gaps. Finally, our baseline suite is
+deliberately simple~--~ResNet-18 backbones, $50$-epoch training, a
+single seed per baseline. Stronger backbones, longer schedules, and
+seed averaging would likely lift absolute numbers; we expect the
+relative orderings and the two findings above to be robust under such
+extensions, but the benchmark itself does not establish this.

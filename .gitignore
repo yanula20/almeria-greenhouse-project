@@ -72,3 +72,21 @@ Thumbs.db
 
 # --- Personal study notes (kept local, not shared) -----------
 /docs/baselines_explainer.md
+
+# --- LaTeX build artefacts -----------------------------------
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+# Compiled paper PDF: kept tracked. If you'd rather not commit drafts,
+# uncomment the next line:
+# /paper/**/main.pdf

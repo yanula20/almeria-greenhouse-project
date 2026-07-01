@@ -1,0 +1,108 @@
+\section{Introduction}
+\label{sec:intro}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.82\linewidth]{figures/dataset_layers_3d.pdf}
+  \caption{\textbf{The Almer\'ia benchmark pairs three co-registered layers
+  over an identical ground footprint.} A high-resolution PNOA aerial
+  orthophoto ($0.25$~m\,/\,px, RGB), a Sentinel-2 multispectral composite
+  ($10$~m\,/\,px, $10$~bands), and a binary greenhouse-label mask rasterized
+  from REDIAM polygons all cover the same $640 \times 640$~m tile. This
+  three-way alignment is what enables \emph{cross-resolution multimodal
+  segmentation}: training on all three layers while inferring from the
+  freely available satellite layer alone.}
+  \label{fig:teaser}
+\end{figure*}
+
+Mapping plastic greenhouses from remotely sensed imagery is a problem
+of immediate economic and environmental relevance. Agricultural
+plastic greenhouses have proliferated worldwide in response to rising
+food demand, with their use concentrated across Europe, Africa, and
+China~\cite{CHEN2021106552}. This rapid expansion sustains year-round
+crop production, but the plastic films involved also raise
+environmental concerns, which together make accurate, up-to-date
+inventories of greenhouse distribution valuable for
+agricultural-development planning and pollution
+monitoring~\cite{CHEN2021106552}.
+
+Researchers, aid organizations, and environmental-monitoring
+specialists increasingly rely on public Earth-observation programs for
+the satellite imagery they use to inventory greenhouse density, monitor
+plastic pollution, and address food insecurity. Sentinel-2 is the
+workhorse of this effort: it delivers global, free, $10$~m\,/\,px,
+$10$-band imagery on a $5$-day revisit~\cite{drusch2012sentinel2}, and
+modern fusion and cross-attention methods can combine it with other
+data layers to extract far more than any single source allows. What
+such methods need, however, is data in which the layers are aligned to
+the same ground at the same time~--~and the three layers most useful
+for greenhouse mapping differ sharply in how hard they are to obtain.
+Sentinel-2 is the easiest: free and frequently revisited. Land-use and
+greenhouse polygons are next, increasingly within reach thanks to
+segmentation tools and GIS workflows. High-resolution imagery is the
+hardest, since it usually means costly aircraft or drone
+campaigns~--~which is exactly why a free, frequently-refreshed national
+source like the Spanish PNOA program is rare~\cite{pnoa},
+as is the up-to-date greenhouse polygon cartography maintained by the
+Junta de Andalucía REDIAM service~\cite{rediam-invernaderos}.
+A co-registered three-layer stack~--~aerial, satellite, and polygon~--~over
+the same ground at the same epoch is therefore unusual, yet it is
+precisely what cross-resolution and cross-attention methods need to
+exploit the complementary spatial, spectral, and label strengths of
+each layer.
+
+This paper introduces a benchmark dataset built from exactly such a
+stack (Figure~\ref{fig:teaser}), in Campo de Dalías, Almería: the largest contiguous
+plastic-greenhouse region on Earth, with continuous greenhouse cover
+visible from orbit. The dataset is designed to be a clean benchmark
+for what we call \emph{cross-resolution multimodal segmentation}:
+problems where (1) two or more modalities are available at training
+time, but only the cheaper, globally available modality (Sentinel-2)
+is required at inference, and (2) the modalities differ in spatial
+resolution by an order of magnitude or more.
+
+\paragraph{Contributions.} We make three contributions.
+
+\emph{(i) The Almería dataset.} We release $4{,}939$ paired samples
+across six MTN50 H25 quadrants in Campo de Dalías, each pairing a
+$0.25$~m\,/\,px PNOA aerial orthophoto, a $10$~m\,/\,px,
+$10$-band Sentinel-2 surface-reflectance patch, and a binary
+greenhouse mask rasterized from the REDIAM polygon layer. All three
+layers cover the same $640 \times 640$~m ground footprint and are
+geometrically co-registered. The dataset ships with a geographically
+disjoint train / validation / test partition designed to prevent
+spatial leakage across the splits.
+
+\emph{(ii) A baseline suite spanning trained-from-scratch and
+frozen-encoder designs.} We benchmark five models that probe two
+orthogonal questions: how much does each modality contribute on its
+own, and how much of that performance is recoverable from off-the-shelf
+pretrained features without task-specific encoder training? The suite
+covers an aerial U-Net, a satellite U-Net, a naive cross-resolution
+fusion U-Net, a frozen DINOv2~\cite{dinov2} linear probe on
+aerial input, and a frozen Prithvi-EO-1.0-100M~\cite{prithvi}
+linear probe on satellite input. All five share a common training
+recipe to isolate architectural and pretraining effects from tuning.
+
+\emph{(iii) Two methodological findings.} First, naive bilinear-then-
+concat fusion across the two resolutions \emph{underperforms} either
+modality alone, by a margin too large to attribute to noise. This is
+a useful empirical baseline for the more principled cross-resolution
+methods that the dataset is designed to enable. Second, pretrained-
+feature transfer is asymmetric across the two modalities: on aerial
+RGB a frozen self-supervised encoder essentially matches a fully
+trained ResNet-18 U-Net, whereas on satellite multispectral a frozen
+domain-matched foundation model falls substantially below a
+trained-from-scratch ResNet-18. We discuss the implications for
+satellite-only inference strategies that distill from aerial teachers
+versus those that fine-tune satellite foundation models directly.
+
+\paragraph{Paper structure.}
+Section~\ref{sec:related} reviews related work on greenhouse mapping,
+cross-resolution remote sensing, multimodal Earth-observation
+benchmarks, and the foundation models we evaluate.
+Section~\ref{sec:methodology} describes how the dataset is
+constructed from the three source services.
+Section~\ref{sec:experiments} reports the baseline benchmark.
+Section~\ref{sec:discussion} unpacks the two findings and their
+methodological implications. Section~\ref{sec:conclusion} closes.

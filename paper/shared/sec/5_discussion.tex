@@ -69,7 +69,7 @@ only model should be built. If domain-matched satellite foundation
 features were strong, the natural strategy would be to fine-tune
 Prithvi directly. Because they are not, more promising directions are
 to distil aerial features (which transfer well) into a satellite
-student~\cite{TODO:gupta-cross-modal-distillation}, or to fuse a
+student~\cite{gupta-cross-modal-distillation}, or to fuse a
 satellite encoder trained from scratch with a spectral-domain
 encoder via cross-attention. Both of these are research directions
 that the dataset enables and that the benchmark numbers in
@@ -79,7 +79,7 @@ Table~\ref{tab:results} provide a reference baseline for.
 \label{sec:limitations}
 
 Several caveats apply. First, the dataset covers a single biogeographic
-region (Campo de Dalías) and a single PNOA epoch (2024); generalisation
+region (Campo de Dalías) and a single PNOA epoch (2024); generalization
 to other plasticulture regions or to other years is untested. Second,
 the polygon ground-truth is itself a derived product with
 non-trivial update latency; some patches may contain greenhouses that

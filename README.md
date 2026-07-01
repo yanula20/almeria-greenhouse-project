@@ -81,11 +81,22 @@ uv run python scripts/download_sentinel2.py
 
 ## Data sources and licences
 
-All data sources are openly licensed:
+All data sources are openly available under attribution-based terms:
 
-- PNOA orthophotos: CC BY 4.0 (Instituto Geográfico Nacional / IGN)
-- Sentinel-2: Copernicus open data policy (European Space Agency / EU)
-- Greenhouse cartography: REDIAM open data (Junta de Andalucía)
+- PNOA orthophotos: CC BY 4.0 (Instituto Geográfico Nacional / IGN).
+  Attribution: `PNOA <year(s)> CC BY 4.0 SCNE Instituto Geográfico Nacional`
+- Sentinel-2: Copernicus open data policy, EU Reg. 1159/2013 (ESA / EU).
+  Attribution: `Contains modified Copernicus Sentinel data <year>`
+- Greenhouse cartography: CC BY 4.0 (Junta de Andalucía — Consejería de
+  Sostenibilidad, Medio Ambiente y Economía Azul). REDIAM, *Cartografía de
+  invernaderos generada a partir del SIPNA 2020 y SIGPAC 2024* (data date
+  2024-06-18). Derived from SIPNA (codes 403, 404) and SIGPAC (use `IV`);
+  upstream provenance retained per polygon in the `fuente` attribute.
+  Attribution: `Cartografía de invernaderos SIPNA 2020 / SIGPAC 2024 CC BY 4.0 REDIAM, Junta de Andalucía`
+
+Sentinel-2 is not redistributed here — see `scripts/download_sentinel2.py`
+for retrieval. PNOA and the greenhouse polygons may be redistributed with
+the attributions above.
 
 See `milestone1_progress_report.md` §3 for full provenance details.
 

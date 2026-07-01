@@ -15,6 +15,10 @@
 
 \input{preamble}
 
+% Shared content lives in ../shared/. This lets the figures referenced in the
+% section files as `figures/...` resolve to ../shared/figures/...
+\graphicspath{{../shared/}{./}}
+
 \definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
 \usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
 
@@ -27,32 +31,36 @@
 \title{A Cross-Resolution Multimodal Dataset and Baseline Suite for Plastic-Greenhouse Segmentation}
 
 %%%%%%%%% AUTHORS %%%%%%%%%
-% TODO: confirm final authorship line before submission. Placeholder
-% single-author block below.
-\author{%
-  Donald Moore\\
-  TODO: Institution\\
-  TODO: Address\\
-  {\tt\small TODO: email}
+% Authorship: revisit before camera-ready to decide whether to add
+% advisor or co-authors. The cvpr `review` style hides this block during
+% double-blind review anyway, so the names below appear only in the
+% camera-ready and arXiv versions.
+\author{
+  Donald A. Moore\\
+  The University of Texas at San Antonio\\
+  One UTSA Circle, San Antonio, TX 78249\\
+  {\tt\small donny.moore@my.utsa.edu}
 }
 
 \begin{document}
 \maketitle
 
-\input{sec/0_abstract}
-\input{sec/1_intro}
-\input{sec/2_related}
-\input{sec/3_methodology}
-\input{sec/4_experiments}
-\input{sec/5_discussion}
-\input{sec/6_conclusion}
+% Section content is SHARED with the AAAI build in ../aaai/.
+% Edit prose in ../shared/sec/ and BOTH papers pick up the changes.
+\input{../shared/sec/0_abstract}
+\input{../shared/sec/1_intro}
+\input{../shared/sec/2_related}
+\input{../shared/sec/3_methodology}
+\input{../shared/sec/4_experiments}
+\input{../shared/sec/5_discussion}
+\input{../shared/sec/6_conclusion}
 
 {
     \small
     \bibliographystyle{ieeenat_fullname}
-    \bibliography{main}
+    \bibliography{../shared/references}
 }
 
-% \input{sec/X_suppl}   % Supplementary material (delete from main submission)
+% \input{../shared/sec/X_suppl}   % Supplementary material (delete from main submission)
 
 \end{document}

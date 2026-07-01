@@ -1,0 +1,280 @@
+\section{Dataset Construction}
+\label{sec:methodology}
+
+The dataset is constructed by combining three independent public
+services~--~PNOA, Sentinel-2 Level-2A, and the REDIAM greenhouse
+polygon layer~--~into geometrically aligned per-patch tensors. This
+section documents the source data, the pixel-aligned patch geometry,
+the quality filtering, and the geographic train / validation / test
+partition.
+
+\subsection{Study Area}
+\label{sec:study-area}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/Almeria_QGIS2.png}
+  \caption{Study area for the Almería cross-resolution multimodal
+  greenhouse benchmark. Six MTN50 H25 quadrants spanning the
+  Campo de Dalías plasticulture plain in southwestern Almería,
+  southern Spain, overlaid on a Sentinel-2 RGB composite. Each
+  quadrant is labeled with its H25 identifier and its assigned
+  split (train, val, or test). REDIAM greenhouse cartography
+  polygons are rendered in yellow. The two test quadrants
+  (\texttt{h25\_1057\_2}, \texttt{h25\_1057\_4}) come from a
+  different MTN50 sheet than the four training and validation
+  quadrants (\texttt{h25\_1058\_*}), so the test split measures
+  generalization across map-sheet boundaries rather than the
+  easier case of nearby held-out patches.}
+  \label{fig:study-area}
+\end{figure*}
+
+The Campo de Dalías plain in southwestern Almería is the densest
+contiguous plastic-greenhouse complex on Earth, with approximately
+$\SI{300}{\square\kilo\meter}$ of plasticulture in its canonical
+core~\cite{TODO:campo-de-dalias-extent}. We sample six MTN50 H25
+quadrants spanning the principal greenhouse extent
+(Figure~\ref{fig:study-area}): $1058\text{-}1$, $1058\text{-}2$,
+$1058\text{-}3$, $1058\text{-}4$, $1057\text{-}2$, and
+$1057\text{-}4$. Each H25 quadrant corresponds to a $1{:}25{,}000$-
+scale Spanish topographic mapsheet quadrant of approximately
+$\SI{142}{\square\kilo\meter}$ of land area, so the six quadrants
+collectively cover $\SI{850.9}{\square\kilo\meter}$. After polygon
+rasterization (Section~\ref{sec:masks}) we measure
+$\SI{235.9}{\square\kilo\meter}$ of greenhouse coverage across the six
+quadrants, an aggregate $27.7\%$ coverage that we cross-check against
+the published Campo de Dalías literature: the six-quadrant selection
+captures approximately $80\%$ of the canonical core.
+
+\subsection{Source Data}
+\label{sec:sources}
+
+Figure~\ref{fig:dataset-overview} shows the three source layers,
+described below, co-registered over one representative quadrant.
+
+\paragraph{PNOA aerial orthophotos.}
+The Spanish Plan Nacional de Ortofotografía Aérea (PNOA), administered
+by the Instituto Geográfico Nacional~(IGN), delivers
+$\SI{0.25}{\meter}$\,/\,px RGB orthorectified aerial mosaics under a
+CC~BY~$4.0$ license~\cite{pnoa}. We use the PNOA-MA
+\emph{(Máxima Actualidad)} product, flown over the study area in
+July~2023, distributed as Cloud Optimized GeoTIFFs (COGs) under the product code
+\texttt{PNOA\_MA\_OF\_\allowbreak ETRS89\_HU30\_\allowbreak h25\_<sheet>\_<quad>.tif}. Each
+H25 quadrant tile is approximately $60{,}160 \times 37{,}632$ pixels
+in the EPSG:25830 (ETRS89 / UTM Zone 30N) projection.
+
+\paragraph{Sentinel-2 Level-2A.}
+Sentinel-2 provides $\SI{10}{\meter}$\,/\,px optical surface
+reflectance under the ESA Copernicus open-data
+policy~\cite{drusch2012sentinel2}. We select the ten bands $\{B2, B3,
+B4, B5, B6, B7, B8, B8A, B11, B12\}$, corresponding to visible,
+red-edge, near-infrared, and short-wave-infrared spectra. For each
+H25 quadrant we composite a cloud-free epoch from a fixed acquisition
+window, as described in Section~\ref{sec:s2-compositing}.
+
+\paragraph{REDIAM greenhouse polygon layer.}
+The Junta de Andalucía REDIAM (Red de Información Ambiental de
+Andalucía) service maintains a vector cartography of greenhouse
+polygons for the entire autonomous community. We use the most recent
+release~\cite{rediam-invernaderos}, reprojected into
+EPSG:25830 to align with the PNOA pixel grid. The cartography
+distinguishes three internal categories (\texttt{inv\_tp} values);
+for the binary greenhouse-segmentation task all three are treated as
+positives because each represents a plasticulture structure visually
+indistinguishable from above.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lllll}
+    \toprule
+    Layer & Source & Resolution & Acquired & Licence \\
+    \midrule
+    PNOA aerial RGB        & IGN (PNOA-MA)              & $\SI{0.25}{\meter}$\,/\,px & Jul.\ 2023 & CC~BY~$4.0$ \\
+    Sentinel-2 L2A         & ESA Copernicus            & $\SI{10}{\meter}$\,/\,px   & Aug.\ 2022 & Copernicus \\
+    Greenhouse polygons    & REDIAM, Junta de Andaluc\'ia & vector (1:10{,}000)     & 2024        & CC~BY~$4.0$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{The three source layers, with acquisition dates and licences.
+  All are co-registered to EPSG:25830 (ETRS89 / UTM Zone 30N); the polygon
+  layer is delivered in EPSG:3042 and normalised on load. The PNOA aerial
+  imagery was flown in July~2023, distinct from the August~2022 Sentinel-2
+  epoch; the greenhouse polygons are the 2024 REDIAM layer derived from
+  SIPNA~2020 and SIGPAC~2024 (metadata dated 2024-06-18). Sentinel-2 is
+  released under the Copernicus open-data policy (EU Reg.\ 1159/2013).}
+  \label{tab:sources}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/dataset_overview_h25_1058_2.png}
+  \caption{The three co-registered source layers for one H25 quadrant
+  (1058-2) in Campo de Dalías. \textbf{Left:} PNOA aerial RGB at
+  $\SI{0.25}{\meter}$\,/\,px (downsampled for display). \textbf{Center:}
+  the Sentinel-2 August~2022 median composite at $\SI{10}{\meter}$\,/\,px,
+  shown in near-infrared/red/green false color. \textbf{Right:} the PNOA
+  orthophoto with the REDIAM greenhouse polygons overlaid in red. All
+  three layers share an identical ground footprint and projection
+  (EPSG:25830).}
+  \label{fig:dataset-overview}
+\end{figure*}
+
+\subsection{Sentinel-2 Compositing}
+\label{sec:s2-compositing}
+
+For each H25 quadrant we composite a single cloud-free Sentinel-2
+scene from a fixed monthly acquisition window (August~2022) chosen
+to maximize cloud-free coverage and to align with the PNOA flight
+schedule. Compositing runs in Google Earth Engine and proceeds in
+three stages.
+
+First, the Sentinel-2 L2A collection is filtered by date and by the
+scene-level cloud metadata, keeping only acquisitions whose
+\texttt{CLOUDY\_PIXEL\_PERCENTAGE} is below~$10$. Second, every surviving
+scene is masked per pixel using the L2A Scene Classification Layer
+(SCL); pixels labeled cloud-shadow ($3$), medium-probability cloud
+($8$), high-probability cloud ($9$), or cirrus ($10$) are masked
+before reduction so that no cloudy observation contributes to any
+reduction operation downstream. Third, the cloud-masked stack is
+reduced per pixel by the median across all surviving observations.
+Pixels that are masked in \emph{every} scene over the window (i.e.,
+persistent cloud or coverage gaps) propagate as nodata into the
+composite and are caught by the per-patch quality filter in
+Section~\ref{sec:filtering}.
+
+\subsection{Polygon Rasterization}
+\label{sec:masks}
+
+For each H25 quadrant, the REDIAM polygon layer is clipped to the
+quadrant footprint and rasterized using
+\texttt{rasterio.features.rasterize} with the \texttt{all\_touched}
+convention disabled so that a pixel is positive iff its center falls
+inside a polygon. We produce two mask GeoTIFFs per quadrant: one at
+the parent PNOA pixel grid ($\sim$$60{,}160 \times 37{,}632$ pixels at
+$\SI{0.25}{\meter}$\,/\,px) and one at the Sentinel-2 grid ($\sim$$1{,}504
+\times 941$ pixels at $\SI{10}{\meter}$\,/\,px). The two
+representations agree to within $0.01\%$ on every quadrant
+(pixel-discretization noise only), confirming the rasterization is
+mathematically consistent across the two scales.
+
+Each per-patch sample additionally stores both a continuous
+greenhouse-coverage fraction (positive pixels at PNOA resolution
+divided by total pixels) and a binary label derived from a $0.10$
+coverage threshold. We expose both so the dataset supports
+segmentation, classification, and weak-supervision use cases without
+recutting patches.
+
+\subsection{Paired-Patch Cutter}
+\label{sec:patch-cutter}
+
+The quadrant-scale tensors are reduced to a per-sample dataset by a
+sliding-window patch cutter that operates on the Sentinel-2 grid and
+is anchored to the geometry of the corresponding PNOA tile. For each
+quadrant we slide a $64 \times 64$-pixel window across the S2
+footprint with a stride of $32$ pixels ($50\%$ overlap), which
+produces $\lfloor (1504 - 64)/32 \rfloor + 1 = 46$ windows along the
+$x$-axis and $\lfloor (941 - 64)/32 \rfloor + 1 = 28$ along the
+$y$-axis, for $1{,}288$ candidate windows per quadrant and
+$7{,}728$ candidates across the six quadrants before filtering.
+
+For each candidate window the three modalities are extracted at
+their native resolutions over the same $\SI{640}{\meter} \times
+\SI{640}{\meter}$ ground footprint: a $\mathbf{S2}\in
+\mathbb{R}^{10 \times 64 \times 64}$ tensor of surface reflectance, a
+$\mathbf{A}\in\mathbb{R}^{3 \times 2560 \times 2560}$ PNOA RGB
+orthophoto, and a $\mathbf{M}\in\{0, 1\}^{2560 \times 2560}$ binary
+greenhouse mask.
+
+\subsection{Quality Filtering}
+\label{sec:filtering}
+
+Candidate patches are filtered to remove samples that would
+contaminate training or evaluation. We drop a patch if any of three
+fractional thresholds is exceeded: (i) more than $90\%$ of the PNOA
+pixels are nodata (typically because the patch lies on or beyond the
+PNOA flight envelope); (ii) more than $50\%$ of the Sentinel-2
+pixels are nodata, which catches patches whose S2 pixels were
+cloud-flagged in every acquisition over the August~2022 window and
+therefore carry through as nodata in the median composite; or (iii)
+more than $90\%$ of the S2 pixels are water, where water is
+identified by raw $B8$ near-infrared reflectance below the threshold
+$1{,}000$ (in the L2A integer-scaled reflectance units).
+
+There is no per-patch cloud filter beyond the implicit one in
+condition~(ii); cloud handling is delegated to the SCL-based
+per-scene masking in Section~\ref{sec:s2-compositing}, which removes
+cloud contamination at the composite step rather than at the patch
+step. We verified by inspection that the $50\%$ nodata threshold is
+sufficient to remove all patches with visible cloud residue while
+retaining patches that legitimately straddle the coast or
+PNOA-coverage edges.
+
+The interior quadrants $1057\text{-}2$ and $1058\text{-}1$ pass
+$100\%$ of their $1{,}288$ candidates because they contain no
+coastline and no orthophoto-coverage gaps; the two coastal quadrants
+$1057\text{-}4$ and $1058\text{-}4$ lose $85\%$ and $74\%$ of their
+candidates respectively to a mix of Mediterranean water and
+PNOA-edge nodata. After filtering, $4{,}939$ patches survive across
+the six quadrants.
+
+\subsection{Geographic Splits}
+\label{sec:splits}
+
+To prevent spatial leakage between training and evaluation, the
+dataset is partitioned at the H25-quadrant level rather than at the
+patch level. The two test quadrants come from a different MTN50 sheet
+($1057$) than the four training/validation quadrants ($1058$), so the
+test split measures generalization across a meaningfully distinct
+geographic context rather than the easier case of nearby held-out
+patches.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llrrr}
+    \toprule
+    Split & Quadrants & Land & GH & Patches \\
+          &           & (km$^2$) & (km$^2$) & \\
+    \midrule
+    Train  & 1058-1/2/3 & $425.4$ & $168.3$ & $3{,}091$ \\
+    Val    & 1058-4     & $142.4$ & $16.9$  & $338$     \\
+    Test   & 1057-2/4   & $283.0$ & $50.7$  & $1{,}510$ \\
+    \midrule
+    Total  &            & $850.8$ & $235.9$ & $4{,}939$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Split assignment for the Almería benchmark, with per-split
+  land coverage, greenhouse (GH) coverage, and post-filter patch counts.
+  The aggregate greenhouse fraction is $27.7\%$.}
+  \label{tab:splits}
+\end{table}
+
+The split-design constraint behind these assignments was to keep the
+validation split's greenhouse-coverage rate (the most important
+distributional moment for a segmentation task) close to the
+test split's: train averages $39.6\%$ greenhouse coverage, val
+$11.8\%$, and test $17.9\%$. The earlier
+provisional split that placed quadrant $1058\text{-}1$
+(coverage $44.5\%$) in validation was revised after Phase~2
+measurements revealed the resulting val/test distribution mismatch;
+the swap moved $1058\text{-}1$ into training and promoted
+$1058\text{-}4$ ($11.8\%$ coverage) to validation, bringing val and
+test within six percentage points of each other and making val a
+reliable proxy for test during model selection.
+
+\subsection{Licensing and Availability}
+\label{sec:licensing}
+
+All three source layers are openly licensed. PNOA imagery is released
+under CC~BY~$4.0$ by IGN. Sentinel-2 imagery is released under the
+Copernicus open-data policy (EU~Reg.~1159/2013) by ESA. The REDIAM
+greenhouse polygon layer is released under CC~BY~$4.0$ by the Junta de
+Andaluc\'ia (Consejer\'ia de Sostenibilidad, Medio Ambiente y Econom\'ia
+Azul); it is a derived composite of SIPNA~2020 land-occupation codes 403
+and 404 and SIGPAC~2024 use code~\texttt{IV}, whose provenance is
+retained per polygon. We release the patch-level derived dataset under
+\todo{decide license, e.g. CC~BY~4.0} and the source code for the
+dataset-construction pipeline and the baseline models under the MIT
+license. The dataset is available at \todo{URL}.

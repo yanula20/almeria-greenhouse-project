@@ -31,25 +31,25 @@ specialists increasingly rely on public Earth-observation programs for
 the satellite imagery they use to inventory greenhouse density, monitor
 plastic pollution, and address food insecurity. Sentinel-2 is the
 workhorse of this effort: it delivers global, free, $10$~m\,/\,px,
-$10$-band imagery on a $5$-day revisit~\cite{drusch2012sentinel2}, and
-modern fusion and cross-attention methods can combine it with other
-data layers to extract far more than any single source allows. What
-such methods need, however, is data in which the layers are aligned to
-the same ground at the same time~--~and the three layers most useful
-for greenhouse mapping differ sharply in how hard they are to obtain.
-Sentinel-2 is the easiest: free and frequently revisited. Land-use and
-greenhouse polygons are next, increasingly within reach thanks to
-segmentation tools and GIS workflows. High-resolution imagery is the
-hardest, since it usually means costly aircraft or drone
-campaigns~--~which is exactly why a free, frequently-refreshed national
-source like the Spanish PNOA program is rare~\cite{pnoa},
-as is the up-to-date greenhouse polygon cartography maintained by the
-Junta de Andalucía REDIAM service~\cite{rediam-invernaderos}.
-A co-registered three-layer stack~--~aerial, satellite, and polygon~--~over
-the same ground at the same epoch is therefore unusual, yet it is
-precisely what cross-resolution and cross-attention methods need to
-exploit the complementary spatial, spectral, and label strengths of
-each layer.
+$10$-band imagery on a $5$-day revisit~\cite{drusch2012sentinel2}. No
+single source tells the whole story on its own, but modern fusion and
+cross-attention methods can combine the satellite imagery with other
+data layers to extract far more than any one of them allows. What these
+methods need is data in which the layers are aligned to the same ground
+at the same time~--~and here the three layers most useful for greenhouse
+mapping differ sharply in how hard they are to obtain. Sentinel-2 is the
+easiest: free and frequently revisited. Land-use and greenhouse-polygon
+layers come next, increasingly within reach thanks to segmentation tools
+and GIS workflows. High-resolution imagery is the hardest, since it
+usually means costly aircraft or drone campaigns~--~which is exactly why
+a free, frequently refreshed national source like the Spanish PNOA
+program is rare~\cite{pnoa}, as is the up-to-date greenhouse cartography
+maintained by the Junta de Andalucía REDIAM
+service~\cite{rediam-invernaderos}. A co-registered three-layer
+stack~--~aerial, satellite, and polygon~--~over the same ground at the
+same epoch is therefore unusual, yet it is precisely what
+cross-resolution and cross-attention methods need to exploit the
+complementary spatial, spectral, and label strengths of each layer.
 
 This paper introduces a benchmark dataset built from exactly such a
 stack (Figure~\ref{fig:teaser}), in Campo de Dalías, Almería: the largest contiguous

@@ -446,14 +446,16 @@ All data sources used are openly licensed: PNOA orthophotos are distributed unde
 
 Phases 0 through 5 + 5b are complete; the dataset is built, all five baselines are trained and evaluated, and the headline Results table is locked in (§11.3). The only remaining work for Milestone 1 is **Phase 6**: turning the present artefacts into a publishable paper.
 
-**Phase 6 — Package, dataset card, and paper.** Four sub-tasks:
+**Phase 6 — Package, dataset card, and paper.** Five sub-tasks:
 
 1. **Package polish.** Make `src/almeria/` a properly installable Python distribution via `pyproject.toml` entry-points so that `pip install -e .` yields callable CLIs (`almeria-build-dataset`, `almeria-train-baseline`, `almeria-eval`). Currently those workflows live in `scripts/*.py` and are invoked via `uv run python scripts/...`; promoting them to entry-points cleans up the install experience for any researcher reproducing the work.
 
-2. **Dataset card.** Write `docs/dataset_card.md` (or `DATASETCARD.md` at the repo root) following the Hugging Face / NeurIPS Datasets & Benchmarks dataset-card convention. Sections: provenance and acquisition, file format and structure, splits, baseline results (this report's §11.3), licences (PNOA CC BY 4.0, Sentinel-2 Copernicus open, REDIAM open), known limitations (§13), recommended citation, and a contact / maintenance statement.
+2. **Dataset card.** Write `docs/dataset_card.md` (or `DATASETCARD.md` at the repo root) following the Hugging Face / NeurIPS Datasets & Benchmarks dataset-card convention. Sections: provenance and acquisition, file format and structure, splits, baseline results (this report's §11.3), licences (PNOA CC BY 4.0, Sentinel-2 Copernicus open, REDIAM CC BY 4.0), known limitations (§13), recommended citation, and a contact / maintenance statement.
 
 3. **Reproducibility verification.** Walk a fresh clone of the repository through the full pipeline on a clean machine — install via `uv sync`, regenerate the masks, cut a few patches, run a one-epoch smoke training — to confirm there are no implicit dependencies on the development host. This is the "anyone who downloads this code can regenerate the dataset" guarantee the original Milestone 1 plan called for.
 
 4. **Paper draft.** Write the dataset-paper manuscript itself using the material in this report as raw material. Sections map cleanly: §1-3 of this report flow into the paper's Data Sources section, §7-9 into Methodology, §10-11 into Methodology + Results, §13 into Limitations. Target venue: NeurIPS Datasets and Benchmarks track (deadline historically June each year) or IEEE Geoscience and Remote Sensing Letters as the fallback journal venue.
+
+5. **Code/data release URL — anonymization decision (ask advisor).** The manuscript's methodology and conclusion currently point to `https://github.com/yanula20/almeria-greenhouse-project`, which de-anonymizes a double-blind submission. Decide with the advisor how to handle this for the review build: an anonymized mirror (e.g. anonymous.4open.science), a "URL withheld for review" placeholder, or an `\ifanonymous` toggle that hides the real URL for submission and shows it for camera-ready. The repo is currently private, so it must also be made public (or an anonymized copy created) before reviewers can access it.
 
 After Phase 6 ships the paper, Milestone 1 is complete and the project moves to Milestone 2 (cross-resolution knowledge distillation using DINOv2 as teacher and a Sentinel-2 student). The dataset and split definitions established in Phases 1-4 remain unchanged across all three milestones.

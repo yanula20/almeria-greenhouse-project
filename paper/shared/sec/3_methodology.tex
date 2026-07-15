@@ -89,16 +89,19 @@ indistinguishable from above.
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{lllll}
+  \begin{tabular}{@{}lllll@{}}
     \toprule
-    Layer & Source & Resolution & Acquired & Licence \\
+    Layer & Source & Res. & Acquired & Licence \\
     \midrule
-    PNOA aerial RGB        & IGN (PNOA-MA)              & $\SI{0.25}{\meter}$\,/\,px & Jul.\ 2023 & CC~BY~$4.0$ \\
-    Sentinel-2 L2A         & ESA Copernicus            & $\SI{10}{\meter}$\,/\,px   & Aug.\ 2022 & Copernicus \\
-    Greenhouse polygons    & REDIAM, Junta de Andaluc\'ia & vector (1:10{,}000)     & 2024        & CC~BY~$4.0$ \\
+    PNOA (RGB)  & IGN     & $0.25$\,m & Jul.\ 2023 & CC~BY~$4.0$ \\
+    Sentinel-2  & ESA     & $10$\,m   & Aug.\ 2022 & Copernicus \\
+    Polygons    & REDIAM  & vector    & 2024       & CC~BY~$4.0$ \\
     \bottomrule
   \end{tabular}
   \caption{The three source layers, with acquisition dates and licences.
+  PNOA is IGN's Máxima Actualidad aerial orthophoto (RGB); Sentinel-2 is
+  ESA Copernicus Level-2A (10 bands); the polygon layer is the REDIAM
+  greenhouse cartography (Junta de Andalucía), delivered at 1:10{,}000.
   All are co-registered to EPSG:25830 (ETRS89 / UTM Zone 30N); the polygon
   layer is delivered in EPSG:3042 and normalised on load. The PNOA aerial
   imagery was flown in July~2023, distinct from the August~2022 Sentinel-2

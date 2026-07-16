@@ -15,18 +15,14 @@ information should yield equal-or-better performance: in the worst
 case, the fused model could route through the dominant modality and
 ignore the other. The empirical result is the opposite.
 
-We attribute this to a representational misalignment that bilinear
-upsampling does not resolve. After upsampling, the S2 tensor has
-$512 \times 512$ pixels but its \emph{effective} information content
-is the original $64 \times 64$ grid~--~the upsampling introduces no
-new spatial detail, only smoothing. When this smooth low-frequency
-tensor is concatenated with the high-resolution PNOA RGB and a single
-U-Net encoder processes the $13$-channel composite, the encoder
-must reconcile two channels groups that disagree about what each
-spatial location should look like at high frequencies. The encoder
-must, in effect, learn to ignore some channels at some scales and
-attend to them at others, which it appears not to do well with the
-$\sim$$14$M parameters and $50$ epochs of training available.
+We attribute this to a representational misalignment. Bilinear
+upsampling gives the S2 tensor $512 \times 512$ pixels but no new
+spatial detail~--~its effective content is still the original
+$64 \times 64$ grid. A single U-Net encoder must then reconcile this
+smooth low-frequency signal with the high-resolution PNOA RGB across
+$13$ channels, attending to some channels at some scales and ignoring
+them at others~--~which it does poorly with the $\sim$$14$M parameters
+and $50$ epochs available.
 
 This finding is the empirical motivation for the principled
 cross-resolution methods that the benchmark is designed to enable. Any
@@ -49,20 +45,15 @@ at $0.854$~mIoU. The same linear-probe protocol applied to two
 foundation models of comparable size yields excellent transfer in one
 modality and poor transfer in the other.
 
-Several mechanisms plausibly contribute. Prithvi's pretraining task
-is masked autoencoding over HLS surface reflectance, and the
-reconstructive objective may bias the encoder's features toward
-pixel-detail preservation rather than class-discriminative
-representation. DINOv2 was pretrained with a discriminative
-self-distillation objective on a curated dataset that is closer in
-distribution to natural RGB imagery than to satellite multispectral.
-The pretraining distribution of Prithvi (HLS, global) also differs
-substantially from the Almería plastic-greenhouse spectrum, whose
-distinctive low-NIR / high-SWIR signature for plastic film may not
-be represented in the pretraining corpus. Finally, our Prithvi probe
-uses only $6$ of the $10$ S2 bands, dropping $B8$, $B8A$, $B11$, and
-$B12$, which carry vegetation- and moisture-relevant information that
-the satellite U-Net uses freely.
+Several mechanisms plausibly contribute. Prithvi's masked-autoencoding
+pretext over HLS surface reflectance may bias its features toward
+pixel reconstruction rather than class discrimination, whereas
+DINOv2's discriminative self-distillation on curated RGB is closer to
+our aerial input. Prithvi's global HLS pretraining distribution also
+differs from the Almería plastic-film spectrum (distinctive low-NIR /
+high-SWIR), and our probe uses only $6$ of the $10$ S2 bands~--~dropping
+$B8$, $B8A$, $B11$, and $B12$, which the satellite U-Net exploits
+freely.
 
 The asymmetry has direct implications for how a deployed satellite-
 only model should be built. If domain-matched satellite foundation
@@ -78,19 +69,14 @@ Table~\ref{tab:results} provide a reference baseline for.
 \subsection{Limitations}
 \label{sec:limitations}
 
-Several caveats apply. First, the dataset covers a single biogeographic
-region (Campo de Dalías) and a single PNOA epoch (2024); generalization
-to other plasticulture regions or to other years is untested. Second,
-the polygon ground-truth is itself a derived product with
-non-trivial update latency; some patches may contain greenhouses that
-post-date the most recent REDIAM update or include polygons whose
-exact boundaries differ slightly from current ground reality. Third,
-the test split contains two H25 quadrants, which gives the reported
-mIoU a meaningful but limited statistical precision; a future
-expansion to additional quadrants would tighten the confidence
-intervals on between-baseline gaps. Finally, our baseline suite is
-deliberately simple~--~ResNet-18 backbones, $50$-epoch training, a
-single seed per baseline. Stronger backbones, longer schedules, and
-seed averaging would likely lift absolute numbers; we expect the
-relative orderings and the two findings above to be robust under such
-extensions, but the benchmark itself does not establish this.
+Several caveats apply. The dataset covers a single region (Campo de
+Dalías) and a single PNOA epoch (2024), so generalization to other
+regions or years is untested. The polygon ground-truth is a derived
+product with update latency, so some patches may miss recent
+greenhouses or carry slightly outdated boundaries. The test split's
+two H25 quadrants give the reported mIoU meaningful but limited
+precision; more quadrants would tighten between-baseline confidence
+intervals. Finally, the suite is deliberately simple (ResNet-18,
+$50$ epochs, single seed); stronger backbones and seed averaging would
+likely lift absolute numbers, though we expect the relative orderings
+and both findings to hold.

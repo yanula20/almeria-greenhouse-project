@@ -3,40 +3,32 @@
 
 \paragraph{Greenhouse mapping from satellite imagery.}
 Plastic-greenhouse detection from remote sensing has a substantial
-history spanning the major plasticulture regions of the Mediterranean
-basin and East Asia. Early approaches relied on object-based image
-analysis (OBIA): Coslu et al.\ classified greenhouses from
-high-resolution WorldView-2 imagery over Antalya,
-Turkey~\cite{coslu2016greenhouse}, and Novelli et al.\ compared
-Sentinel-2 and Landsat-8 for object-based greenhouse detection in
-Almería itself~\cite{novelli2016performance}. More recent work has
-shifted to deep learning, framing the task as semantic
-segmentation~\cite{mo2023ufds} or as detection of individual
-greenhouses at scale~\cite{liu2024yolox}. The dominant pattern
-throughout, however, has been single-modality work at a single spatial
-resolution. Almería in particular has attracted repeated attention as
-a study site, owing to its dense and visually distinctive greenhouse
-coverage~\cite{novelli2016performance}. To our knowledge, none of
-the existing greenhouse-mapping datasets release co-registered
-high-resolution aerial, satellite, and polygon layers together in a
-form designed for cross-resolution methodology research.
+history across the plasticulture regions of the Mediterranean basin
+and East Asia. Early object-based image analysis (OBIA) approaches
+classified greenhouses from high-resolution optical
+imagery~\cite{coslu2016greenhouse}, and recent deep-learning work
+frames the task as semantic segmentation~\cite{mo2023ufds} or
+large-scale detection~\cite{liu2024yolox}. The dominant pattern
+throughout has been single-modality work at a single spatial
+resolution, with Almería a recurring study site owing to its dense,
+visually distinctive coverage~\cite{novelli2016performance}. To our
+knowledge, no existing greenhouse-mapping dataset releases
+co-registered high-resolution aerial, satellite, and polygon layers
+together for cross-resolution methodology research.
 
 \paragraph{Multimodal remote-sensing benchmarks.}
 Several broader multimodal Earth-observation benchmarks have shaped
-recent methodology. So2Sat LCZ42~\cite{zhu2020so2sat} pairs Sentinel-1
-SAR with Sentinel-2 optical patches for local-climate-zone
-classification. BigEarthNet-MM~\cite{sumbul2021bigearthnet} provides
-multi-temporal Sentinel-1 plus Sentinel-2 with multi-label CORINE
-ground truth. The IEEE GRSS Data Fusion Contest series has produced
-benchmarks combining hyperspectral, LiDAR, and high-resolution
-optical sources~\cite{lesaux2018dfc}. These datasets are
-valuable but largely sidestep the cross-resolution-fusion question:
-either both modalities are at comparable spatial resolution, or the
-benchmark is framed around classification of fixed-size cells rather
-than dense segmentation. The Almería benchmark is unusual in pairing
-two optical modalities that differ in resolution by $40\times$
-($0.25$~m vs.~$10$~m\,/\,px), with dense per-pixel ground truth at
-the higher resolution.
+recent methodology: So2Sat LCZ42~\cite{zhu2020so2sat} pairs Sentinel-1
+SAR with Sentinel-2 optical for local-climate-zone classification,
+BigEarthNet-MM~\cite{sumbul2021bigearthnet} adds multi-label CORINE
+ground truth to Sentinel-1/2, and the IEEE GRSS Data Fusion Contests
+combine hyperspectral, LiDAR, and high-resolution optical
+sources~\cite{lesaux2018dfc}. These largely sidestep cross-resolution
+fusion, though: the modalities sit at comparable resolution, or the
+task is classification of fixed-size cells rather than dense
+segmentation. The Almería benchmark instead pairs two optical
+modalities differing $40\times$ in resolution ($0.25$ vs.~$10$~m\,/\,px),
+with dense per-pixel ground truth at the higher resolution.
 
 \paragraph{Cross-resolution and super-resolution in remote sensing.}
 Cross-resolution work in remote sensing has historically been framed
@@ -54,31 +46,23 @@ specific remote-sensing tasks such as building footprint
 extraction~\cite{xu2022buildingkd}.
 
 \paragraph{Foundation models for vision and remote sensing.}
-DINOv2~\cite{dinov2} is a self-supervised vision transformer
-trained on $\sim\!142$~M curated natural images and has become a
-de-facto baseline for evaluating universal pretrained features via
-linear probing. In the remote-sensing domain,
-SatMAE~\cite{satmae} applied masked
-autoencoding~\cite{mae} to multispectral satellite imagery, and
-Prithvi-EO~\cite{prithvi} extended this to the HLS harmonized
-Landsat / Sentinel-2 product family. ScaleMAE~\cite{scalemae}
-explicitly addresses spatial-scale variation during pretraining.
-Among these, only the Prithvi family ships pretrained weights with
-licensing terms compatible with our benchmark protocol. We evaluate
-DINOv2 and Prithvi-EO-1.0-100M as frozen encoders in
-Section~\ref{sec:experiments}; the asymmetric transfer behavior we
-report in Section~\ref{sec:discussion} suggests room for satellite-
-domain pretrained models whose pretext task is more discriminative
-than masked autoencoding.
+DINOv2~\cite{dinov2}, a self-supervised vision transformer trained on
+$\sim\!142$~M curated natural images, is a de-facto baseline for
+evaluating pretrained features via linear probing. In remote sensing,
+masked-autoencoding models~\cite{mae} such as Prithvi-EO~\cite{prithvi}
+pretrain on the HLS harmonized Landsat / Sentinel-2 family; of the
+available satellite foundation models, only Prithvi ships weights
+licensed compatibly with our protocol. We evaluate DINOv2 and
+Prithvi-EO-1.0-100M as frozen encoders (Section~\ref{sec:experiments});
+the asymmetric transfer we report (Section~\ref{sec:discussion})
+suggests room for satellite-domain models with a more discriminative
+pretext than masked autoencoding.
 
 \paragraph{Segmentation architectures.}
-Our three trained-from-scratch baselines use the U-Net
-architecture~\cite{unet} with a ResNet-18
-backbone~\cite{resnet}, instantiated via the
-\texttt{segmentation\_models\_pytorch}
-library~\cite{smp}. The two frozen-encoder baselines use the
-standard linear-probe protocol: a single $1\times 1$ convolution
-mapping the pretrained patch-token features to per-pixel logits, with
-bilinear upsampling to the mask resolution. This protocol has become
-standard in self-supervised-vision evaluation~\cite{dinov2,
-caron-dino}.
+Our three trained-from-scratch baselines use U-Nets~\cite{unet} with a
+ResNet-18 backbone~\cite{resnet} via
+\texttt{segmentation\_models\_pytorch}~\cite{smp}. The two
+frozen-encoder baselines use the standard linear-probe
+protocol~\cite{dinov2, caron-dino}: a single $1\times 1$ convolution
+mapping pretrained patch-token features to per-pixel logits,
+bilinearly upsampled to the mask resolution.

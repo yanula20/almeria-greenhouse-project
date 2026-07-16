@@ -86,7 +86,9 @@
 \input{../shared/sec/5_discussion}
 \input{../shared/sec/6_conclusion}
 
-\bibliographystyle{aaai2026}
+% NOTE: do NOT set \bibliographystyle here -- aaai2026.sty sets it for
+% us (per the AAAI author kit). A second \bibliographystyle causes a
+% duplicate \bibstyle and makes bibtex fail on a clean build.
 \bibliography{../shared/references}
 
 \end{document}

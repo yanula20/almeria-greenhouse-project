@@ -4,10 +4,10 @@ A project on cross-resolution multimodal greenhouse detection for the
 Campo de Dalías plasticulture region of Almería, Spain. The work is
 structured as three publishable milestones, each building on the previous.
 
-## Milestones
+## Overview
 
-**Milestone 1 — Dataset paper.** Build and publish a benchmark dataset
-that pairs three open data sources at three spatial resolutions:
+**Dataset paper.** Build and publish a benchmark dataset that pairs
+three open data sources at three spatial resolutions:
 
 - PNOA aerial orthomosaics at 0.25 m (Spain's national orthophoto programme, IGN)
 - Sentinel-2 Level-2A surface reflectance at 10 m (ESA Copernicus)
@@ -16,20 +16,7 @@ that pairs three open data sources at three spatial resolutions:
 Outputs: 4,939 paired patches across six MTN50 H25 quadrants, with
 geographic train/val/test splits, baseline U-Net models, frozen
 modern-encoder linear-probe baselines (DINOv2 on aerial, Prithvi on
-satellite), and a dataset paper. Status: complete dataset + 5 baselines
-trained; paper drafting underway.
-
-**Milestone 2 — Cross-resolution knowledge distillation.** Train a
-Sentinel-2 encoder by distilling DINOv2 features extracted from the
-matched PNOA aerial patches. The aerial teacher is discarded at
-inference time, so the deployed model uses only the cheap, globally
-available Sentinel-2 data while carrying the aerial teacher's spatial
-representation inside it.
-
-**Milestone 3 — Spectral fusion.** Add a second encoder specifically
-designed for the 10 Sentinel-2 spectral bands, and fuse it with the
-M2 satellite encoder via cross-attention. The aerial teacher still
-supervises during training; deployed inference is satellite-only.
+satellite), and a dataset paper.
 
 ## Project layout
 
@@ -98,19 +85,7 @@ the attributions above.
 
 See `DATA.md` for full provenance details.
 
-## Status
-
-| Phase | Description | Status |
-|------|-------------|--------|
-| 0    | QGIS visual QC of PNOA + S2 + polygons | complete |
-| 1a   | Reproducible I/O layer (src/almeria/io.py) | complete |
-| 1b   | Data audit notebook + per-tile figures | complete |
-| 2    | Polygon-to-mask rasterization (labels.py) | complete |
-| 3    | Paired-patch cutter (patches.py) | complete — 4,939 patches |
-| 4    | Geographic split assignment (splits.py) | complete |
-| 5    | Three U-Net baselines trained | complete |
-| 5b   | Modern frozen-encoder linear-probe baselines | complete (DINOv2 + Prithvi) |
-| 6    | Package, dataset card, paper | in progress |
+## Results
 
 Headline test-set numbers (mean IoU @ PNOA resolution):
 
@@ -120,7 +95,7 @@ Headline test-set numbers (mean IoU @ PNOA resolution):
 - Naive bilinear-upsample fusion U-Net: 0.835 (below either modality alone)
 - Prithvi-EO-1.0-100M linear probe on S2: 0.808 (frozen satellite foundation model)
 
-The Milestone 1 baseline uses **Prithvi-EO-1.0-100M** (ViT-Base,
+The baseline uses **Prithvi-EO-1.0-100M** (ViT-Base,
 ~100M parameters); a newer larger variant **Prithvi-EO-2.0-300M**
 (ViT-Large, ~300M parameters) is also available and could be substituted
 in a future revision by changing `backbone_name: prithvi_eo_v2_300_tl`
@@ -131,17 +106,17 @@ cleanly via TerraTorch — see `docs/foundation_models_notes.md`.
 Two methodological findings worth highlighting:
 
 1. Naive fusion underperforms both unimodal baselines (0.835 vs PNOA's
-   0.874 and S2's 0.854) — the motivation for Milestones 2 and 3.
+   0.874 and S2's 0.854) — motivating principled cross-resolution
+   fusion methods.
 2. Pretrained-feature transfer is asymmetric across modalities: DINOv2
    frozen features nearly match a trained ResNet on aerial RGB (0.870
    vs 0.874), but the frozen Prithvi satellite encoder underperforms
    a trained-from-scratch ResNet on Sentinel-2 (0.808 vs 0.854). This
-   supports the M2 strategy of *distilling* aerial features into a
-   satellite student rather than relying on off-the-shelf satellite
-   foundation models alone.
+   supports *distilling* aerial features into a satellite student
+   rather than relying on off-the-shelf satellite foundation models
+   alone.
 
 ## Documentation
 
 - `docs/foundation_models_notes.md` — operational notes on loading
-  Prithvi (via TerraTorch) and SatMAE (deferred); reference for
-  Milestone 2.
+  Prithvi (via TerraTorch) and SatMAE (deferred).

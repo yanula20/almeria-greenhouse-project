@@ -90,3 +90,6 @@ Thumbs.db
 # Compiled paper PDF: kept tracked. If you'd rather not commit drafts,
 # uncomment the next line:
 # /paper/**/main.pdf
+
+# Thesis progress report — kept local, not part of the (anonymized) repo
+milestone1_progress_report.md

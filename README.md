@@ -1,9 +1,8 @@
 # Almería Cross-Resolution Multimodal Greenhouse Dataset
 
-A master's thesis project on cross-resolution multimodal greenhouse
-detection for the Campo de Dalías plasticulture region of Almería, Spain.
-The work is structured as three publishable milestones, each building on
-the previous.
+A project on cross-resolution multimodal greenhouse detection for the
+Campo de Dalías plasticulture region of Almería, Spain. The work is
+structured as three publishable milestones, each building on the previous.
 
 ## Milestones
 
@@ -40,7 +39,7 @@ almeria-greenhouse-project/
 │   ├── raw/{pnoa, sentinel2, polygons}/
 │   └── processed/{masks, samples, splits}/
 ├── docker/                       # Dockerfile + compose for training
-├── docs/                         # progress reports, audit figures, notes
+├── docs/                         # audit figures, notes
 ├── experiments/baselines/        # per-baseline YAML configs
 ├── notebooks/                    # jupytext-style audit notebooks
 ├── outputs/                      # training run artefacts (not in git)
@@ -55,8 +54,7 @@ almeria-greenhouse-project/
 │   ├── splits.py                 # geographic split assignment
 │   └── splits_config.py          # canonical H25-quadrant -> split mapping
 ├── Makefile                      # one-word commands (build, train, eval, ...)
-├── pyproject.toml                # uv-managed Python project
-└── milestone1_progress_report.md
+└── pyproject.toml                # uv-managed Python project
 ```
 
 ## Quick start
@@ -98,7 +96,7 @@ Sentinel-2 is not redistributed here — see `scripts/download_sentinel2.py`
 for retrieval. PNOA and the greenhouse polygons may be redistributed with
 the attributions above.
 
-See `milestone1_progress_report.md` §3 for full provenance details.
+See `DATA.md` for full provenance details.
 
 ## Status
 
@@ -144,12 +142,6 @@ Two methodological findings worth highlighting:
 
 ## Documentation
 
-- `milestone1_progress_report.md` — comprehensive thesis-quality
-  progress report covering Phases 0 through 5.
 - `docs/foundation_models_notes.md` — operational notes on loading
   Prithvi (via TerraTorch) and SatMAE (deferred); reference for
   Milestone 2.
-
-## Author
-
-Donald Moore — Master's thesis project, 2026.

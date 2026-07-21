@@ -104,17 +104,18 @@ make build && make train-all && make eval-all
 
 Everything is written under `$ALMERIA_DATA_ROOT` and is git-ignored:
 
-| Stage      | Target         | Output                                              |
-|------------|----------------|-----------------------------------------------------|
-| Sentinel-2 | `make s2`      | `raw/sentinel2/S2_almeria_aug2022.tif` (~196 MB)    |
-| Masks      | `make masks`   | `processed/masks/*.tif` -- 12 GeoTIFFs              |
-| Patches    | `make patches` | `processed/samples/<patch_id>/` -- 4,939 directories |
-| Splits     | `make splits`  | `processed/splits/split.json`                       |
-| QC reports | (`--report`)   | `outputs/{labels,patches,splits}_report.json`       |
+| Stage      | Target         | Output                                              | Size   |
+|------------|----------------|-----------------------------------------------------|--------|
+| Sentinel-2 | `make s2`      | `raw/sentinel2/S2_almeria_aug2022.tif`              | 196 MB |
+| Masks      | `make masks`   | `processed/masks/*.tif` (12 GeoTIFFs)               | 33 MB  |
+| Patches    | `make patches` | `processed/samples/<patch_id>/` (4,939 directories) | 49 GB  |
+| Splits     | `make splits`  | `processed/splits/split.json`                       | 180 KB |
+| QC reports | (`--report`)   | `outputs/{labels,patches,splits}_report.json`       | ~6 MB  |
 
-The `processed/samples/` directory is the large one -- a full-resolution
-2560 x 2560 aerial crop per patch across 4,939 patches, many GB in total --
-which is exactly why it is regenerated locally rather than shipped in git.
+The full generated dataset is about **52 GB**, nearly all of it (~49 GB) in
+`processed/samples/` -- a full-resolution 2560 x 2560 aerial crop per patch
+across 4,939 patches -- which is exactly why it is regenerated locally rather
+than shipped in git.
 
 ## Quick start
 

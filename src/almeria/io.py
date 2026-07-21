@@ -13,28 +13,38 @@ Provides
                                  cartography (GeoPackage or shapefile), with CRS checks.
 - :func:`summarise_raster`     : JSON-able summary of any GeoTIFF.
 - :func:`summarise_polygons`   : JSON-able summary of any vector file.
-- CLI: ``python -m almeria.io <path>`` prints a one-page summary for any of the above.
+- CLI: ``uv run python -m almeria.io <path>`` prints a one-page summary for any of the above.
 
 Assumes all three modalities live in EPSG:25830 (ETRS89 / UTM zone 30N).
 
+Paths below use ``$ALMERIA_DATA_ROOT`` — the absolute dataset root set in
+``.env`` (see ``.env.example``). The dataset lives outside the repo, so pass
+absolute paths; relative paths like ``data/...`` will not resolve. Invoke
+through ``uv run`` so the project environment (with ``almeria`` and its geo
+dependencies) is active — a bare ``python`` raises ``ModuleNotFoundError``.
+
 Examples
 --------
->>> tile = PNOATile("data/almeria_dataset/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1058_1.tif")
+>>> import os
+>>> root = os.environ["ALMERIA_DATA_ROOT"]
+>>> tile = PNOATile(f"{root}/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1058_1.tif")
 >>> tile.assert_crs()
 >>> print(tile.summary)
 >>> print(tile.metadata.acquisition_date)
 
->>> s2 = S2Mosaic("data/almeria_dataset/raw/sentinel2/S2_almeria_aug2022.tif")
+>>> s2 = S2Mosaic(f"{root}/raw/sentinel2/S2_almeria_aug2022.tif")
 >>> s2.assert_crs()
 
->>> gdf = load_greenhouse_polygons("data/almeria_dataset/raw/polygons/.../greenhouses.gpkg")
+>>> gdf = load_greenhouse_polygons(f"{root}/raw/polygons/invernaderos.gpkg")
 >>> len(gdf)
 
 CLI
 ---
-$ python -m almeria.io data/almeria_dataset/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1058_1.tif
-$ python -m almeria.io data/almeria_dataset/raw/sentinel2/S2_almeria_aug2022.tif
-$ python -m almeria.io data/almeria_dataset/raw/polygons/.../greenhouses.gpkg --json
+# --type is optional; it is auto-detected from the extension (and, for .tif,
+# from whether a .xml sidecar is present). Pass it explicitly only to override.
+$ uv run python -m almeria.io $ALMERIA_DATA_ROOT/raw/pnoa/PNOA_MA_OF_ETRS89_HU30_h25_1058_1.tif --type pnoa
+$ uv run python -m almeria.io $ALMERIA_DATA_ROOT/raw/sentinel2/S2_almeria_aug2022.tif --type s2 --json
+$ uv run python -m almeria.io $ALMERIA_DATA_ROOT/raw/polygons/invernaderos.gpkg
 """
 
 from __future__ import annotations

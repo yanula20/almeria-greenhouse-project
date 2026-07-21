@@ -33,6 +33,7 @@ GPUS           ?= all
 
 # Treat every target as a phony command (no files produced by name).
 .PHONY: help build rebuild shell wandb-login smoke \
+        dataset masks patches splits s2 \
         train train-all eval eval-all test lint format clean nuke gpu-check
 
 # ----------------------------------------------------------------------------
@@ -52,6 +53,13 @@ help:
 	@echo "                           Evaluate a trained model on the test split."
 	@echo "                           Defaults to the latest run if RUN_ID is omitted."
 	@echo "  eval-all                 Evaluate every baseline (latest runs) and write JSON report."
+	@echo ""
+	@echo "  Dataset generation (host-side via uv; needs .env from .env.example):"
+	@echo "  dataset                  Build processed dataset: masks -> patches -> splits."
+	@echo "  masks                    Rasterize greenhouse polygons -> PNOA + S2 masks."
+	@echo "  patches                  Cut paired PNOA+S2+mask patches (needs masks)."
+	@echo "  splits                   Assign geographic train/val/test splits (needs patches)."
+	@echo "  s2                       Regenerate the Sentinel-2 composite (needs GEE auth)."
 	@echo ""
 	@echo "  test                     Run pytest inside the container."
 	@echo "  lint                     Run ruff inside the container."
@@ -80,6 +88,36 @@ gpu-check:
 
 wandb-login:
 	$(COMPOSE) run --rm train wandb login
+
+# ----------------------------------------------------------------------------
+# Dataset generation (host-side, via uv -- NOT in Docker)
+# ----------------------------------------------------------------------------
+# Regenerate the processed dataset from the raw inputs documented in DATA.md.
+# These run in the project's uv environment on the host (they need the raw
+# data + geo stack, not the GPU training image), and read paths from .env
+# (ALMERIA_DATA_ROOT / ALMERIA_PROJECT_ROOT) -- copy .env.example first.
+
+# Regenerate the Sentinel-2 Aug-2022 composite (one-time GEE auth; see DATA.md).
+s2:
+	uv run python scripts/download_sentinel2.py
+
+# Phase 2: rasterize greenhouse polygons into binary PNOA + S2 masks.
+masks:
+	uv run python -m almeria.labels --report outputs/labels_report.json
+
+# Phase 3: cut paired PNOA + S2 + mask patches (requires masks/).
+patches:
+	uv run python -m almeria.patches --report outputs/patches_report.json
+
+# Phase 4: assign geographic train/val/test splits (requires samples/).
+splits:
+	uv run python -m almeria.splits --report outputs/splits_report.json
+
+# Full processed-dataset build: masks -> patches -> splits, in order.
+dataset:
+	$(MAKE) masks
+	$(MAKE) patches
+	$(MAKE) splits
 
 # ----------------------------------------------------------------------------
 # Training

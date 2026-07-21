@@ -12,11 +12,15 @@ is normalised losslessly at load time.
 
 ## Expected directory layout
 
-Place the downloaded files under `data/almeria_dataset/raw/` as follows (this
-tree is git-ignored):
+These paths live under **`$ALMERIA_DATA_ROOT`** — the absolute dataset root you
+set in `.env` (copy `.env.example` to `.env` first; see the project README).
+The dataset root does **not** have to sit inside the repo; `data/almeria_dataset/`
+below is just an example layout. Wherever `ALMERIA_DATA_ROOT` points, place the
+downloaded files under its `raw/` subdirectory as follows (this tree is
+git-ignored):
 
 ```
-data/almeria_dataset/
+$ALMERIA_DATA_ROOT/            # e.g. data/almeria_dataset/
 └── raw/
     ├── pnoa/          # six PNOA COG tiles + ISO 19139 XML sidecars
     ├── sentinel2/     # S2_almeria_aug2022.tif (produced by the script below)

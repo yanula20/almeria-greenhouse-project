@@ -16,7 +16,7 @@ is excluded from the Mac↔baylan rsync.
 
 from pathlib import Path
 
-from pydantic import Field, computed_field
+from pydantic import Field, ValidationError, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -85,4 +85,25 @@ class Settings(BaseSettings):
 
 
 # Module-level singleton — import `from almeria.config import settings`.
-settings = Settings()
+#
+# ``Settings()`` runs at import time, so if the required path roots are missing
+# every entry point (even ``--help``) fails here. Catch the pydantic error and
+# re-raise a short, actionable message instead of a 20-line traceback — the most
+# common cause is simply a missing ``.env`` on this machine.
+try:
+    settings = Settings()
+except ValidationError as exc:
+    _missing = ", ".join(
+        f"ALMERIA_{e['loc'][0].upper()}"
+        for e in exc.errors()
+        if e.get("type") == "missing" and e.get("loc")
+    )
+    raise SystemExit(
+        "almeria: configuration is incomplete — cannot start.\n"
+        f"  Missing required setting(s): {_missing or '(see the pydantic error)'}\n"
+        "\n"
+        "  This machine has no valid .env. From the repo root, run:\n"
+        "      cp .env.example .env\n"
+        "  then edit .env and set ALMERIA_DATA_ROOT and ALMERIA_PROJECT_ROOT to\n"
+        "  absolute paths on THIS machine (see .env.example for details).\n"
+    ) from exc

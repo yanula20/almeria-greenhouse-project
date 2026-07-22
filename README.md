@@ -44,6 +44,81 @@ almeria-greenhouse-project/
 └── pyproject.toml                # uv-managed Python project
 ```
 
+## How the project is wired
+
+The runbook below is the recipe; this is the mental model behind it. The
+project has **two configuration layers** and **two execution planes**. The
+config layers separate *where things live* from *what to run*; the execution
+planes separate *preparing the data* (host, CPU) from *training and evaluating*
+(Docker, GPU). Most "how do I run this?" questions are really about which layer
+and which plane you are in.
+
+|                | Answers              | Lives in                                      |
+|----------------|----------------------|-----------------------------------------------|
+| Config layer 1 | **Where** things are | `.env` -> `src/almeria/config.py` (`settings`) |
+| Config layer 2 | **What** to run      | `experiments/baselines/<name>/config.yaml`     |
+| Plane A        | **Prepare** the data | `uv` on the host (CPU)                          |
+| Plane B        | **Train / evaluate** | Docker (GPU)                                    |
+
+**Config layer 1 - where everything lives (`.env` -> `settings`).** `.env`
+(copied from `.env.example`, git-ignored) holds two required absolute paths,
+`ALMERIA_DATA_ROOT` and `ALMERIA_PROJECT_ROOT`, plus optional knobs and your
+Weights & Biases keys. `src/almeria/config.py` turns those into a typed,
+validated `Settings` object (`pydantic-settings`): it reads every `ALMERIA_`-
+prefixed variable and exposes *derived* paths - `raw_dir`, `processed_dir`,
+`samples_dir`, `splits_dir`, `pnoa_dir`, ... - all built from `data_root`. Every
+module reads paths off this one object (`from almeria.config import settings`);
+nothing hardcodes a filesystem path, so changing `.env` relocates the whole
+codebase. `settings = Settings()` runs at **import time**, so a missing or
+incomplete `.env` fails fast on any entry point (even `--help`) with a message
+telling you to create it.
+
+**Config layer 2 - what to run (`experiments/baselines/<name>/config.yaml`).**
+Each baseline - `s2_unet`, `pnoa_unet`, `naive_fusion_unet`,
+`dinov2_linear_probe`, `prithvi_linear_probe` - is a directory holding a
+`config.yaml` that defines the *experiment*: model and encoder, batch size,
+epochs, optimizer, scheduler, loss, and W&B group. This is deliberately separate
+from layer 1 - paths are per-machine and private, hyperparameters are
+per-experiment and version-controlled. `scripts/train.py --baseline s2_unet`
+resolves `$ALMERIA_PROJECT_ROOT/experiments/baselines/s2_unet/config.yaml` using
+`settings.project_root`. So layer 1 answers "where," layer 2 answers "what," and
+`settings.project_root` is the hinge that lets a "what" file find its "where."
+
+**Plane A - the `uv` host environment (data preparation, CPU).**
+`pyproject.toml` declares the `almeria` package and its dependencies; `uv.lock`
+pins every transitive version, so `uv sync` builds an identical `.venv/` on any
+machine. Host commands are written `uv run ...`, which keeps the environment
+current and runs inside it (the first `uv run` on a fresh clone auto-syncs). This
+plane builds the dataset - `make s2`, `make dataset` (masks -> patches ->
+splits) - and reads your `.env`. See [Reproducing the
+dataset](#reproducing-the-dataset) for the full runbook.
+
+**Plane B - the Docker GPU environment (training & evaluation).** Training and
+evaluation run inside the `almeria-greenhouse:latest` image via `make` ->
+`docker compose`, not under `uv`. `docker/docker-compose.yml` mounts the source
+live (edits need no rebuild), mounts `./data` and `./outputs` (so the dataset is
+visible and checkpoints survive), requests a GPU, and passes `WANDB_API_KEY`
+through. The same `Settings` contract is satisfied a different way here: compose
+sets the `ALMERIA_*` paths directly in its `environment:` block
+(`ALMERIA_PROJECT_ROOT=/workspace`,
+`ALMERIA_DATA_ROOT=/workspace/data/almeria_dataset`), because inside the
+container those are the mounted paths. The mount `./data -> /workspace/data` is
+an identity map - `/workspace` is just the repo seen from inside Docker. **That
+is why the dataset lives under `<repo>/data/almeria_dataset/`** (the Project
+layout above), and why `.env.example` puts `ALMERIA_DATA_ROOT` there too, so the
+host (`uv`) and container (Docker) planes read and write the same files. You can
+relocate the data and symlink `./data` at it, but the in-repo layout is the
+documented default. See [Quick start](#quick-start) for the train/eval commands.
+
+**Why both, and two things to expect.** Reproducing the baselines always crosses
+both planes: `uv` builds the dataset, then Docker trains and evaluates it -
+running `make train` before the `uv`-side `make dataset` gives you an image with
+nothing to read. Two expectations worth setting: the baseline configs use
+`seed: 42` but `deterministic: false`, so test metrics reproduce **within
+run-to-run noise, not bit-for-bit**; and training **requires a Weights & Biases
+account** (it fails with a clear W&B error rather than running offline silently),
+so set `WANDB_API_KEY` or run `make wandb-login` before `make train`.
+
 ## Reproducing the dataset
 
 The repository ships no imagery or derived patches -- the `data/` tree is

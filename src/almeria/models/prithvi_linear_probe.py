@@ -18,8 +18,9 @@ Architecture
 ------------
 - Backbone: ``prithvi_eo_v1_100`` (ViT-Base, ~100M params, hidden=768)
   loaded via ``terratorch.registry.BACKBONE_REGISTRY.build``.
-- Input: a 6-band subset of our 10-band Sentinel-2 patch (B2..B7 = our
-  indices [0..5]), resized 64×64 → 224×224, with an added time-dim of 1.
+- Input: the 6 HLS bands Prithvi was pretrained on -- Blue, Green, Red,
+  Narrow NIR, SWIR 1, SWIR 2 = B2, B3, B4, B8A, B11, B12 = our indices
+  [0, 1, 2, 7, 8, 9] -- resized 64×64 → 224×224, with an added time-dim of 1.
 - Head: a single 1×1 convolution over the 14×14 patch-token grid
   (224 / 16 = 14), mapping 768 → 1 channel.
 - Output: bilinear upsample 14×14 → 512×512 to match the mask.
@@ -45,7 +46,16 @@ _PRITHVI_TOKEN_GRID: int = _PRITHVI_INPUT_SIZE // _PRITHVI_PATCH_SIZE  # 14
 
 # Indices of the 6 HLS-equivalent bands inside our 10-band S2 export
 # ordered [B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12].
-_PRITHVI_BAND_INDICES: tuple = (0, 1, 2, 3, 4, 5)
+#
+# Prithvi-EO-1.0-100M is pretrained on HLS V2 L30 with, IN ORDER:
+#   Blue, Green, Red, Narrow NIR, SWIR 1, SWIR 2
+# whose Sentinel-2 equivalents are B2, B3, B4, B8A, B11, B12 -> (0,1,2,7,8,9).
+#
+# NOTE: this was previously (0,1,2,3,4,5), i.e. B2,B3,B4,B5,B6,B7. Those last
+# three are RED-EDGE bands, not NIR/SWIR, so half the channels carried the
+# wrong spectral content and the probe never saw NIR or SWIR at all -- the
+# part of the spectrum where plastic film is most distinctive. Fixed 2026-09.
+_PRITHVI_BAND_INDICES: tuple = (0, 1, 2, 7, 8, 9)
 
 
 @register("prithvi_linear_probe")

@@ -99,3 +99,10 @@ milestone1_progress_report.md
 
 # Defense preparation materials — personal (non-anonymized) prep, kept local, not in the repo
 /defense_prep/
+
+# Personal study note — keep local, not in the public release
+docs/section_explainers.md
+
+# Local Cowork artifacts
+/Claude outputs/
+almeria_paper_updates_*.zip

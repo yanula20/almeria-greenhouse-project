@@ -18,6 +18,10 @@
 #        "master's thesis"              -> "research project"
 #   5. Removes itself from the mirror (this file names the tokens above).
 #   6. Verifies no known identity token survives; refuses to finish if one does.
+#      The verify list is deliberately WIDER than the replace list above: a
+#      token it does not know how to rewrite should abort the build loudly
+#      rather than slip into a public double-blind mirror. Add new tokens
+#      here first, then decide whether a substitution is safe.
 #
 # Portable: uses grep + a temp-file sed (no `sed -i`, no NUL/xargs), so it
 # behaves identically on macOS (BSD) and Linux (GNU).
@@ -75,7 +79,7 @@ repl "master's thesis"     "s/master's thesis/research project/g"
 find "$OUT_DIR" -name '*.__anon_tmp__' -delete 2>/dev/null || true
 
 # 6. Verify -- refuse to finish if any known identity token survives.
-if grep -rnIiE "moore|yanula20|master.?s thesis" "$OUT_DIR"; then
+if grep -rnIiE "moore|yanula20|donmoore|donny|donald|master.?s thesis" "$OUT_DIR"; then
   echo "ERROR: identity token(s) remain above -- mirror is NOT safe. Aborting." >&2
   exit 1
 fi

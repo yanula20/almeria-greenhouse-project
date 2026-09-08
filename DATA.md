@@ -54,9 +54,14 @@ sidecar that ships with each TIF (e.g.
 `PNOA_MA_OF_ETRS89_HU30_h25_1058_1.xml`) — the I/O layer parses it for
 provenance. The GDAL-generated `.tif.aux.xml` sidecar is not required.
 
-The six tiles were flown 20–22 July 2023 (Máxima Actualidad); their ISO
-19139 XML sidecars carry an acquisition date in that range and a metadata
-date of 2023-08-01.
+The six tiles were flown in August 2022 (Máxima Actualidad). Their ISO
+19139 XML sidecars do NOT carry the flight date: the date they record
+(20–22 July 2023, metadata date 2023-08-01) is the orthophoto *product
+creation* date from the `MD_DataIdentification/citation` block. The
+August 2022 flight window comes from PNOA's published release-batch
+index — the 2023-07 production batch contains the August 2022 flights.
+Per-patch `metadata.json` stores both: `pnoa_product_creation_date`
+(2023-07-2x) and `pnoa_flight_window` ("2022-08").
 
 **Licence.** CC BY 4.0 (IGN).
 Attribution: `PNOA 2023 CC BY 4.0 SCNE Instituto Geográfico Nacional`.

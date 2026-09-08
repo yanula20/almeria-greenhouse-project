@@ -63,39 +63,70 @@ edit the anonymous one by hand — regenerate it from the real one. Run all of
 this from the repo where `origin` and the mirror live.
 
 ```bash
-cd <repo>
+# --- 1. REAL REPO -----------------------------------------------------
+cd ~/Documents/Claude/Projects/Greenhouses
 
-# 1. COMMIT the change to the real repo (identity stays here; that's fine).
-git add <files you changed>
+git status                 # confirm nothing unexpected is staged
+git add -A                 # .gitignore covers paper/, Claude outputs/, the zips
 git commit -m "describe the change"
-
-# 2. PUSH the real repo to GitHub (keeps the private repo current).
 git push origin main
 
-# 3. REBUILD the anonymized mirror from your latest commit.
-#    Clones committed HEAD, strips .git, drops docs/qc + this workflow doc,
-#    replaces identity tokens, and REFUSES to finish unless it verifies clean.
-bash scripts/make_anon_mirror.sh          # wait for "verified clean"
+# --- 2. BUILD THE MIRROR ----------------------------------------------
+bash scripts/make_anon_mirror.sh
+# WAIT for: "OK -- anonymized mirror ready and verified clean"
+#   WARNING about uncommitted changes -> go back to step 1
+#   ERROR -> it found an identity token; fix, recommit, rerun
 
-# 4. PUBLISH the mirror (force, because it's a fresh copy each time).
+# --- 3. PUBLISH --------------------------------------------------------
 cd ../almeria-greenhouse-anon
 git init -q && git add -A && git commit -q -m "Anonymized submission"
 git branch -M main
-git remote add anon <YOUR_ANON_GITHUB_REPO_URL>   # or: git remote set-url anon <URL>
+git remote add anon https://github.com/yanula20/almeria-greenhouse-anon
 git push --force anon main
 
-# 5. Refresh the 4open.science page to see the update.
+# --- 4. Refresh the 4open.science page to see the update. --------------
+```
+
+```bash
+# If git complains that .git/index.lock exists:
+rm -f ~/Documents/Claude/Projects/Greenhouses/.git/index.lock
 ```
 
 **Why it's shaped this way**
 
-- **Commit before rebuilding (step 1 before 3).** The mirror is built from the
+- **Commit before rebuilding (step 1 before 2).** The mirror is built from the
   last *commit*, not the working tree. Skip the commit and your change won't
   appear (that's the "uncommitted changes" warning the script prints).
-- **Step 2 (push real) is backup / keeping GitHub current.** The mirror in
-  step 3 reads the *local* commit, so it works even before you push.
+- **Pushing the real repo is backup / keeping GitHub current.** The mirror
+  reads the *local* commit, so it works even before you push.
 - **The mirror is rebuilt fresh each time** (`rm -rf` + clone) and has no git
-  history — that's why step 4 re-runs `git init` / `git remote add`, and why
+  history — that's why step 3 re-runs `git init` / `git remote add`, and why
   the push is `--force`.
-- **Safe by construction.** The script aborts if any identity token survives,
-  so a bad mirror can never reach the push step.
+
+**Gotchas — each of these actually happened (2026-09-07)**
+
+- **`paper/` is gitignored** (`.gitignore`, `/paper/`). Nothing in the thesis or
+  the CVPR paper ever reaches either repo. LaTeX changes live only on the Mac
+  and in the Overleaf zip. Don't go looking for them in a clone.
+- **"Verified clean" is necessary, not sufficient.** The script only checks the
+  tokens it knows:
+  `moore | yanula20 | donmoore | donny | donald | baylan | master's thesis`.
+  It once passed a mirror containing the training-host name in five files, and
+  would have passed a script whose docstring contained `~/Documents/donny/...`.
+  A new machine name, username, or absolute path will sail straight through.
+  **When you add a token, add it in two places** in `make_anon_mirror.sh`: a
+  `repl` line (so it gets rewritten) and the final verify regex (so an
+  unrewritten one aborts the build). Keep the verify list WIDER than the repl
+  list — an unknown token should fail loudly, not slip into a public mirror.
+- **Run a manual sweep before publishing anything sensitive.** The script's own
+  check is a floor, not a ceiling:
+  ```bash
+  grep -rnIiE "donny|donald|moore|yanula|baylan|/Users/|/home/[a-z]" ../almeria-greenhouse-anon
+  grep -rnIoE "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|ee-[A-Za-z0-9]+" ../almeria-greenhouse-anon | sort -u
+  ```
+- **One git process at a time in this repo.** Two concurrent git commands (e.g.
+  `git add` while something else runs `git status`, which the mirror script does)
+  leave a stale `.git/index.lock` and every later command fails until it's
+  removed.
+- **Hostnames count as identity.** A distinctive machine name plus its GPU spec
+  is a fingerprint, and it tells a reviewer nothing. Scrub it.

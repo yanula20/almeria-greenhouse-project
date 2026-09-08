@@ -235,13 +235,13 @@ See `DATA.md` for full provenance details.
 
 ## Results
 
-Headline test-set numbers (mean IoU @ PNOA resolution):
+Headline test-set numbers (greenhouse-class IoU @ PNOA resolution):
 
 - PNOA U-Net: 0.874 (ceiling, RGB aerial)
 - DINOv2 ViT-B/14 linear probe on PNOA: 0.870 (frozen self-supervised)
 - S2 U-Net: 0.854 (Sentinel-2 floor)
 - Naive bilinear-upsample fusion U-Net: 0.835 (below either modality alone)
-- Prithvi-EO-1.0-100M linear probe on S2: 0.808 (frozen satellite foundation model)
+- Prithvi-EO-1.0-100M linear probe on S2: 0.819 (frozen satellite foundation model)
 
 The baseline uses **Prithvi-EO-1.0-100M** (ViT-Base,
 ~100M parameters); a newer larger variant **Prithvi-EO-2.0-300M**
@@ -259,7 +259,7 @@ Two methodological findings worth highlighting:
 2. Pretrained-feature transfer is asymmetric across modalities: DINOv2
    frozen features nearly match a trained ResNet on aerial RGB (0.870
    vs 0.874), but the frozen Prithvi satellite encoder underperforms
-   a trained-from-scratch ResNet on Sentinel-2 (0.808 vs 0.854). This
+   a trained-from-scratch ResNet on Sentinel-2 (0.819 vs 0.854). This
    supports *distilling* aerial features into a satellite student
    rather than relying on off-the-shelf satellite foundation models
    alone.

@@ -56,13 +56,21 @@ backbone = BACKBONE_REGISTRY.build("prithvi_eo_v1_100", pretrained=True)
 ### Input format
 
 - Shape: `(B, C, T, H, W)` — temporal multispectral
-- `C = 6` bands (HLS-equivalent: B02, B03, B04, B05, B06, B07)
+- `C = 6` bands — the HLS V2 L30 set Prithvi was pretrained on, **in order**:
+  Blue, Green, Red, Narrow NIR, SWIR 1, SWIR 2. The Sentinel-2 equivalents
+  are B2, B3, B4, B8A, B11, B12 — *not* B2..B7.
 - `T = 1` for single-image inference
 - `H = W = 224` (patch tokeniser is 16×16, so 14×14 token grid)
 
-For our Sentinel-2 10-band patches at 64×64: subselect the first 6 bands
-(indices [0..5] = B2..B7 in our export ordering), resize 64→224, add a
+For our Sentinel-2 10-band patches at 64×64: subselect indices
+`[0, 1, 2, 7, 8, 9]` of our export ordering
+`[B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12]`, resize 64→224, add a
 time dimension of 1.
+
+> This was previously `[0..5]` (B2..B7), which handed the encoder red-edge
+> reflectance in the channels where it expected NIR and SWIR — the part of
+> the spectrum where plastic film is most distinctive. Corrected 2026-09;
+> the fix raised the probe's test IoU from 0.808 to 0.819.
 
 ### Output
 

@@ -5,7 +5,7 @@
 # path. See docs/foundation_models_notes.md for context.
 
 name: prithvi_linear_probe
-description: Frozen Prithvi-EO-1.0-100M (ViT-Base) loaded via TerraTorch, on Sentinel-2 bands B2-B7 resized to 224x224 with a time dimension of 1. Trained head is a single 1x1 conv mapping 768 -> 1, bilinearly upsampled to 512x512.
+description: Frozen Prithvi-EO-1.0-100M (ViT-Base) loaded via TerraTorch, on the six HLS-equivalent Sentinel-2 bands B2, B3, B4, B8A, B11, B12 resized to 224x224 with a time dimension of 1. Trained head is a single 1x1 conv mapping 768 -> 1, bilinearly upsampled to 512x512.
 seed: 42
 
 model:

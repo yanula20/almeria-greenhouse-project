@@ -12,7 +12,8 @@ Components:
 - **Loss**        — ``BCEWithLogitsLoss`` (numerically stable; expects
                     raw logits). Optional ``pos_weight`` to compensate
                     for class imbalance.
-- **Metrics**     — per-stage ``BinaryJaccardIndex`` (mean IoU) and
+- **Metrics**     — per-stage ``BinaryJaccardIndex`` (foreground-only IoU on
+                    the greenhouse class -- NOT a mean over classes) and
                     ``BinaryF1Score`` from ``torchmetrics``. Predictions
                     are binarised at the 0.5 sigmoid threshold.
 - **Optimizer**   — ``AdamW``.

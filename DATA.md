@@ -92,7 +92,12 @@ it with your own EE-registered project. It writes
 - Per-scene cloud mask: SCL classes 3 (cloud shadow), 8 (medium-prob cloud),
   9 (high-prob cloud), 10 (thin cirrus) excluded before compositing
 - Composite: per-pixel median over the cloud-masked scenes
-- Bands (in order): B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12
+- Bands (in order): B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12 — ten of the
+  twelve surface-reflectance bands L2A ships (the cirrus band B10 is discarded
+  during atmospheric correction). The two omitted, B1 (coastal aerosol) and B9
+  (water vapour), are 60 m atmospheric-characterisation bands carrying no
+  surface signal. B2/B3/B4/B8 are natively 10 m; the other six are natively
+  20 m and are resampled onto the common 10 m grid on export.
 - Output: 4,470 × 3,339 px, 10 uint16 bands, EPSG:25830, 10 m, nodata = 65535
 
 The same provenance is embedded as `ALMERIA_*` GeoTIFF tags, so any reader can

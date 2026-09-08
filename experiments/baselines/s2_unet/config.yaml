@@ -41,7 +41,9 @@ scheduler:
   eta_min: 1.0e-6
 
 loss:
-  pos_weight: null                # train split is 74% positive; unweighted BCE is fine
+  pos_weight: null                # 74% of train PATCHES are gh-positive; greenhouses are
+                                  # ~39.6% of train ground AREA, which is what a per-pixel
+                                  # loss sees. Mild either way -> unweighted BCE.
 
 wandb:
   group: s2_unet

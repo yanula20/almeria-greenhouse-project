@@ -74,12 +74,15 @@ repl 'ee-donmoore26762671' 's/ee-donmoore26762671/ee-YOUR_PROJECT_ID/g'
 repl '/home/moore'         's#/home/moore#/home/USER#g'
 repl 'Documents/moore'     's#Documents/moore#Documents/USER#g'
 repl "master's thesis"     "s/master's thesis/research project/g"
+# Training-host name: distinctive enough to be a deanonymization vector, and it
+# tells a reviewer nothing. Appears in code comments, docker-compose and .gitignore.
+repl 'baylan'              's/baylan/HOST/g'
 
 # Tidy any stray temp files (in case a sed invocation failed mid-run).
 find "$OUT_DIR" -name '*.__anon_tmp__' -delete 2>/dev/null || true
 
 # 6. Verify -- refuse to finish if any known identity token survives.
-if grep -rnIiE "moore|yanula20|donmoore|donny|donald|master.?s thesis" "$OUT_DIR"; then
+if grep -rnIiE "moore|yanula20|donmoore|donny|donald|baylan|master.?s thesis" "$OUT_DIR"; then
   echo "ERROR: identity token(s) remain above -- mirror is NOT safe. Aborting." >&2
   exit 1
 fi

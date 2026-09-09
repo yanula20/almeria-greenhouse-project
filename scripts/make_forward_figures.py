@@ -25,6 +25,22 @@ three errors:
 Everything a panel says now lives in the SPECS table below, next to the
 model file it describes, so the figures can be re-derived and diffed.
 
+Parameter counts
+----------------
+Measured, not transcribed. The three U-Nets and both probes were instantiated
+and counted (scripts/fetch_wandb_metrics.py does the same on the training
+host). Two of them need a word:
+
+  * ``s2_unet`` instantiates 11,743,393 parameters but trains 1,249,953. At
+    ``encoder_depth=3`` smp still builds the whole ResNet-18 -- it deletes only
+    ``fc`` and ``avgpool`` (see segmentation_models_pytorch/encoders/resnet.py)
+    -- so ``layer3`` (2,099,712) and ``layer4`` (8,393,728) exist, carry
+    ``requires_grad=True``, are never reached by the forward pass, and so never
+    receive a gradient. That is 89.4% dead weight, and it is in the released
+    checkpoint, which is why the subtitle states both numbers.
+  * ``prithvi_linear_probe``: the name says 100M; the ViT-B encoder TerraTorch
+    actually builds is 86,237,953. The subtitle reports what is loaded.
+
 Layout
 ------
 Geometry is authored in pixels at dpi=100, matching the originals
@@ -106,7 +122,7 @@ SPECS = {
         out="fig_forward_s2_unet.png",
         source="src/almeria/models/s2_unet.py",
         title="Baseline 1 — s2_unet  (Sentinel-2-only U-Net)",
-        subtitle="Trained from scratch · ~3.3M trainable params · test IoU 0.854",
+        subtitle="Trained from scratch · 1.25M trained of 11.7M built · test IoU 0.854",
         rows=[3, 3],
         stages=[
             ("input",     "Sentinel-2 patch", "(B, 10, 64, 64)",  "10 spectral bands"),
@@ -121,7 +137,7 @@ SPECS = {
         out="fig_forward_pnoa_unet.png",
         source="src/almeria/models/pnoa_unet.py",
         title="Baseline 2 — pnoa_unet  (PNOA-aerial-only U-Net)",
-        subtitle="ImageNet-init encoder · ~14M trainable params · test IoU 0.874 (ceiling)",
+        subtitle="ImageNet-init encoder · 14.3M trainable params · test IoU 0.874 (ceiling)",
         rows=[3, 2],
         stages=[
             ("input",     "Aerial RGB patch",  "(B, 3, 512, 512)",  "3 channels"),
@@ -135,7 +151,7 @@ SPECS = {
         out="fig_forward_naive_fusion.png",
         source="src/almeria/models/naive_fusion_unet.py",
         title="Baseline 3 — naive_fusion_unet  (bilinear-upsample-and-concat)",
-        subtitle="Trained from scratch (no ImageNet) · ~14.1M params · "
+        subtitle="Trained from scratch (no ImageNet) · 14.4M params · "
                  "test IoU 0.835 (below either modality)",
         rows=[4, 3],
         stages=[
@@ -152,7 +168,7 @@ SPECS = {
         out="fig_forward_dinov2_probe.png",
         source="src/almeria/models/dinov2_linear_probe.py",
         title="Baseline 4 — dinov2_linear_probe  (frozen DINOv2 + 1×1 head, aerial)",
-        subtitle="Frozen ViT-B/14 (~86M) · only 769 trainable params · test IoU 0.870",
+        subtitle="Frozen ViT-B/14 (86.6M frozen) · only 769 trainable params · test IoU 0.870",
         rows=[4, 3],
         stages=[
             ("input",  "Aerial RGB",         "(B, 3, 518, 518)",  "518 = 14 × 37"),
@@ -168,8 +184,8 @@ SPECS = {
         out="fig_forward_prithvi_probe.png",
         source="src/almeria/models/prithvi_linear_probe.py",
         title="Baseline 5 — prithvi_linear_probe  (frozen Prithvi + 1×1 head, satellite)",
-        subtitle="Frozen Prithvi-EO-1.0-100M (~100M) · only 769 trainable params · "
-                 "test IoU 0.819",
+        subtitle="Frozen Prithvi-EO-1.0-100M (86.2M loaded, frozen) · only 769 trainable "
+                 "params · test IoU 0.819",
         rows=[3, 3, 3],
         stages=[
             ("input",  "S2 patch",           "(B, 10, 64, 64)",     "all 10 bands"),

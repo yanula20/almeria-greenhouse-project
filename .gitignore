@@ -91,7 +91,7 @@ Thumbs.db
 # uncomment the next line:
 # /paper/**/main.pdf
 
-# Thesis progress report — kept local, not part of the (anonymized) repo
+# Progress report — kept local, not part of the (anonymized) repo
 milestone1_progress_report.md
 
 # Paper (AAAI/CVPR) LaTeX sources — kept local + on Overleaf, not in the code/data repo

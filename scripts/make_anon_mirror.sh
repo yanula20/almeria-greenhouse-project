@@ -61,6 +61,13 @@ rm -f  "$OUT_DIR/docs/DATASET_AND_ANON_WORKFLOW.md"
 # 5. Remove this script from the mirror (it names the tokens below).
 rm -f "$OUT_DIR/scripts/make_anon_mirror.sh"
 
+# Thesis-only figure scripts: not needed by reviewers, and their docstrings
+# cite thesis chapter/section numbers.
+rm -f "$OUT_DIR/scripts/make_training_figures.py"
+rm -f "$OUT_DIR/scripts/make_forward_figures.py"
+rm -f "$OUT_DIR/scripts/make_patch_figure.py"
+rm -f "$OUT_DIR/scripts/fetch_wandb_metrics.py"
+
 # 4. Token replacements.
 #    Portable in-place edit: find text files containing <pattern> (grep -I skips
 #    binaries), then rewrite each via a temp file. No `sed -i` (GNU/BSD differ)
@@ -87,7 +94,7 @@ repl 'utsacs'              's/utsacs/WANDB_ORG/g'
 find "$OUT_DIR" -name '*.__anon_tmp__' -delete 2>/dev/null || true
 
 # 6. Verify -- refuse to finish if any known identity token survives.
-if grep -rnIiE "moore|yanula20|donmoore|donny|donald|baylan|nickmfoley|utsacs|foley|master.?s thesis" "$OUT_DIR"; then
+if grep -rnIiE "moore|yanula20|donmoore|donny|donald|baylan|nickmfoley|utsacs|foley|master.?s thesis|(^|[^a-z])thesis" "$OUT_DIR"; then
   echo "ERROR: identity token(s) remain above -- mirror is NOT safe. Aborting." >&2
   exit 1
 fi

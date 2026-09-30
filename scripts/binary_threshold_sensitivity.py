@@ -13,7 +13,7 @@ GREENHOUSE_BINARY_THRESHOLD`` (0.10). That flag is auxiliary metadata --
 no baseline trains or is scored on it (all five use the pixel masks) -- so
 the threshold cannot move any result in Table 3. It DOES feed two stated
 numbers: the "74% of training patches are positive" sentence in Sec. 4.2
-and the gh+ column of the thesis cutter-yield table. This script shows how
+and the gh+ column of the cutter-yield table. This script shows how
 those numbers would move under other thresholds.
 
 What it does (read-only; nothing on disk is changed):

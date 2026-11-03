@@ -22,6 +22,11 @@ three errors:
   * the Prithvi panel quoted 0.808, a score from a run that predates the
     band fix. Table 4.1 reports 0.8191.
 
+Fixed 2026-10-31 (checked by building the models with smp 0.5.0): the
+s2_unet bottleneck is (B, 128, 8, 8), not 256; s2_unet starts from ImageNet
+weights, not from scratch; and the U-Net heads are smp's default 3x3
+convolution (145 params; 289 for s2_unet), not 1x1. The probes' heads are 1x1.
+
 Everything a panel says now lives in the SPECS table below, next to the
 model file it describes, so the figures can be re-derived and diffed.
 
@@ -80,14 +85,14 @@ KINDS = {
     "trainable":("#2f5faf", "#e7eef9", "trainable"),
     "frozen":   ("#6b6b6b", "#ececec", "frozen (no grad)"),
     "op":       ("#7a3fa0", "#f3ecf7", "param-free op"),
-    "head":     ("#c4651b", "#fcefe3", "1x1 head"),
+    "head":     ("#c4651b", "#fcefe3", "prediction head"),
     "loss":     ("#b23a3a", "#fbe9e9", "mask / loss"),
 }
 LEGEND_ORDER = ["input", "trainable", "frozen", "op", "head", "loss"]
 LEGEND_LABELS = {
     "input": "input tensor", "trainable": "trainable",
     "frozen": "frozen (no grad)", "op": "param-free op",
-    "head": "1×1 head", "loss": "mask / loss",
+    "head": "prediction head", "loss": "mask / loss",
 }
 
 GREY_TEXT = "#7f7f7f"
@@ -122,13 +127,13 @@ SPECS = {
         out="fig_forward_s2_unet.png",
         source="src/almeria/models/s2_unet.py",
         title="Baseline 1 — s2_unet  (Sentinel-2-only U-Net)",
-        subtitle="Trained from scratch · 1.25M trained of 11.7M built · test IoU 0.854",
+        subtitle="ImageNet-init encoder · 1.25M trained of 11.7M built · test IoU 0.854",
         rows=[3, 3],
         stages=[
             ("input",     "Sentinel-2 patch", "(B, 10, 64, 64)",  "10 spectral bands"),
-            ("trainable", "ResNet-18 enc (d3)", "(B, 256, 8, 8)", "space ↓  channels ↑"),
+            ("trainable", "ResNet-18 enc (d3)", "(B, 128, 8, 8)", "space ↓  channels ↑"),
             ("trainable", "U-Net decoder",    "(B, 32, 64, 64)",  "skips restore detail"),
-            ("head",      "1×1 head",    "(B, 1, 64, 64)",   "logits @ S2 res"),
+            ("head",      "3×3 head",    "(B, 1, 64, 64)",   "289 params · logits @ S2 res"),
             ("op",        "bilinear ↑",  "(B, 1, 512, 512)", "no new detail"),
             ("loss",      "BCE vs mask",      "(B, 1, 512, 512)", "scored @ 512"),
         ],
@@ -143,7 +148,7 @@ SPECS = {
             ("input",     "Aerial RGB patch",  "(B, 3, 512, 512)",  "3 channels"),
             ("trainable", "ResNet-18 enc (d5)", "(B, 512, 16, 16)", "32× downsample"),
             ("trainable", "U-Net decoder",     "(B, 16, 512, 512)", "skips restore detail"),
-            ("head",      "1×1 head",     "(B, 1, 512, 512)",  "logits @ PNOA res"),
+            ("head",      "3×3 head",     "(B, 1, 512, 512)",  "145 params · logits @ PNOA res"),
             ("loss",      "BCE vs mask",       "(B, 1, 512, 512)",  "already aligned — no ↑"),
         ],
     ),
@@ -160,7 +165,7 @@ SPECS = {
             ("input",     "concat + Aerial",   "(B, 13, 512, 512)", "10 S2 + 3 RGB"),
             ("trainable", "ResNet-18 enc (d5)", "(B, 512, 16, 16)", "one shared encoder"),
             ("trainable", "U-Net decoder",     "(B, 16, 512, 512)", "skips restore detail"),
-            ("head",      "1×1 head",     "(B, 1, 512, 512)",  "logits @ 512"),
+            ("head",      "3×3 head",     "(B, 1, 512, 512)",  "145 params · logits @ 512"),
             ("loss",      "BCE vs mask",       "(B, 1, 512, 512)",  "scored @ 512"),
         ],
     ),

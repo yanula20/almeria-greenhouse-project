@@ -32,6 +32,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+import contextlib
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -68,6 +70,7 @@ class PrithviLinearProbe(nn.Module):
         output_size: int = 512,
         num_classes: int = 1,
         hidden_dim: int = 768,
+        unfreeze_last_n: int = 0,
     ) -> None:
         super().__init__()
         # Lazy import so missing TerraTorch only disables this baseline.
@@ -84,6 +87,16 @@ class PrithviLinearProbe(nn.Module):
         self.backbone.eval()
         for p in self.backbone.parameters():
             p.requires_grad = False
+
+        # Partial fine-tuning: unfreeze the last N transformer blocks and
+        # the final norm. 0 = linear probe (the original baseline).
+        self.unfreeze_last_n = int(unfreeze_last_n)
+        if self.unfreeze_last_n > 0:
+            for blk in self.backbone.blocks[-self.unfreeze_last_n:]:
+                for p in blk.parameters():
+                    p.requires_grad = True
+            for p in self.backbone.norm.parameters():
+                p.requires_grad = True
 
         self.head = nn.Conv2d(hidden_dim, num_classes, kernel_size=1)
         self.output_size = int(output_size)
@@ -145,7 +158,8 @@ class PrithviLinearProbe(nn.Module):
         # Add time dim (Prithvi expects (B, C, T, H, W))
         x = x.unsqueeze(2)                               # (B, 6, 1, 224, 224)
 
-        with torch.no_grad():
+        ctx = torch.no_grad() if self.unfreeze_last_n == 0 else contextlib.nullcontext()
+        with ctx:
             output = self.backbone(x)
         patches = self._extract_patch_features(output)   # (B, N, hidden)
 

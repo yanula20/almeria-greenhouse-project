@@ -180,8 +180,21 @@ class AlmeriaSegmentationModule(pl.LightningModule):
     # ------- optimizer / scheduler ----------------------------------------
 
     def configure_optimizers(self) -> dict:
+        # Two learning rates when partially fine-tuning a foundation model:
+        # the unfrozen encoder blocks ("backbone.*") get encoder_lr, the
+        # head keeps lr. Otherwise one group, exactly as before.
+        oc = self.config.optimizer
+        if oc.encoder_lr is None:
+            params = self.model.parameters()
+        else:
+            enc = [p for n, p in self.model.named_parameters()
+                   if p.requires_grad and n.startswith("backbone.")]
+            rest = [p for n, p in self.model.named_parameters()
+                    if p.requires_grad and not n.startswith("backbone.")]
+            params = [{"params": enc, "lr": oc.encoder_lr},
+                      {"params": rest, "lr": oc.lr}]
         opt = torch.optim.AdamW(
-            self.model.parameters(),
+            params,
             lr=self.config.optimizer.lr,
             weight_decay=self.config.optimizer.weight_decay,
             betas=self.config.optimizer.betas,

@@ -114,6 +114,15 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help=(
+            "Override the config seed (seed sweep). The run id gets an "
+            "_s<seed> suffix so seed runs never shadow the reference run."
+        ),
+    )
+    parser.add_argument(
         "--smoke",
         action="store_true",
         help=(
@@ -234,11 +243,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     config = load_config(config_path)
 
+    run_name = config.name
+    if args.seed is not None:
+        config = config.model_copy(update={"seed": args.seed})
+        config.wandb.tags.append(f"seed{args.seed}")
+        run_name = f"{config.name}_s{args.seed}"
+
     # ---- Reproducibility ---------------------------------------------
     pl.seed_everything(config.seed, workers=True)
 
     # ---- Output / run id ---------------------------------------------
-    run_id = _make_run_id(config.name)
+    run_id = _make_run_id(run_name)
     output_dir = settings.project_root / "outputs" / "baselines" / run_id
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -261,7 +276,9 @@ def main(argv: list[str] | None = None) -> int:
     # ---- Module -------------------------------------------------------
     module = AlmeriaSegmentationModule(config)
     n_params = sum(p.numel() for p in module.model.parameters())
-    print(f"Model: {config.model.name}  ({n_params:,} parameters)")
+    n_train = sum(p.numel() for p in module.model.parameters() if p.requires_grad)
+    print(f"Model: {config.model.name}  ({n_params:,} parameters, "
+          f"{n_train:,} trainable)")
 
     # ---- Logger + callbacks ------------------------------------------
     wandb_logger = _build_logger(config, run_id, output_dir)

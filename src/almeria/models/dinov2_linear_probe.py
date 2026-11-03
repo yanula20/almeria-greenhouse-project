@@ -29,6 +29,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+import contextlib
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -51,6 +53,7 @@ class DINOv2LinearProbe(nn.Module):
         backbone_name: str = "facebook/dinov2-base",
         output_size: int = 512,
         num_classes: int = 1,
+        unfreeze_last_n: int = 0,
     ) -> None:
         super().__init__()
         # Lazy import so users without `transformers` aren't blocked at
@@ -61,6 +64,16 @@ class DINOv2LinearProbe(nn.Module):
         self.backbone.eval()
         for p in self.backbone.parameters():
             p.requires_grad = False
+
+        # Partial fine-tuning: unfreeze the last N transformer blocks and
+        # the final LayerNorm. 0 = linear probe (the original baseline).
+        self.unfreeze_last_n = int(unfreeze_last_n)
+        if self.unfreeze_last_n > 0:
+            for blk in self.backbone.encoder.layer[-self.unfreeze_last_n:]:
+                for p in blk.parameters():
+                    p.requires_grad = True
+            for p in self.backbone.layernorm.parameters():
+                p.requires_grad = True
 
         feat_dim = self.backbone.config.hidden_size  # 768 for ViT-B
         self.head = nn.Conv2d(feat_dim, num_classes, kernel_size=1)
@@ -91,7 +104,10 @@ class DINOv2LinearProbe(nn.Module):
                 align_corners=False,
             )
 
-        with torch.no_grad():
+        # No gradients through a frozen encoder; with unfrozen blocks,
+        # autograd only tracks from the first unfrozen block onwards.
+        ctx = torch.no_grad() if self.unfreeze_last_n == 0 else contextlib.nullcontext()
+        with ctx:
             outputs = self.backbone(pixel_values=x)
 
         # outputs.last_hidden_state: (B, 1 + N_patches, hidden_dim)

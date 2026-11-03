@@ -1,0 +1,54 @@
+# experiments/baselines/dinov2_partial_ft/config.yaml
+#
+# Partial fine-tune of DINOv2 ViT-B/14 on PNOA RGB.
+# Identical to dinov2_linear_probe except: the last 4 transformer blocks and the
+# final norm are unfrozen and trained at encoder_lr; the 1x1 head
+# keeps lr. Same recipe otherwise (AdamW, cosine, 50 epochs, bf16).
+
+name: dinov2_partial_ft
+description: Partial fine-tune (last 4 of 12 blocks + final norm unfrozen, encoder lr 1e-5) of DINOv2 ViT-B/14 encoder on PNOA RGB at 518x518; trained head is a single 1x1 conv mapping 768 -> 1, bilinearly upsampled to 512x512.
+seed: 42
+
+model:
+  name: dinov2_linear_probe
+  kwargs:
+    backbone_name: facebook/dinov2-base
+    output_size: 512
+    unfreeze_last_n: 4
+
+data:
+  aerial_size: 518          # match DINOv2's native input
+  batch_size: 16
+  num_workers: 8
+  pin_memory: true          # ignored at runtime by train.py (host workaround)
+
+training:
+  max_epochs: 50
+  precision: bf16-mixed
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  log_every_n_steps: 10
+  check_val_every_n_epoch: 1
+  deterministic: false
+
+optimizer:
+  lr: 1.0e-3                # head
+  encoder_lr: 1.0e-5        # unfrozen encoder blocks
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+
+scheduler:
+  T_max: 50
+  eta_min: 1.0e-6
+
+loss:
+  pos_weight: null
+
+wandb:
+  group: dinov2_partial_ft
+  tags:
+    - baseline
+    - partial-ft
+    - dinov2
+    - pnoa-only
+    - phase5b

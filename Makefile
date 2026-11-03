@@ -29,12 +29,14 @@ DOCKER_IMAGE   := almeria-greenhouse:latest
 #   make train BASELINE=pnoa_unet GPUS=1
 BASELINE       ?=
 RUN_ID         ?=
+SEED           ?=
+SEEDS          ?= 1 2 3 4
 GPUS           ?= all
 
 # Treat every target as a phony command (no files produced by name).
 .PHONY: help build rebuild shell wandb-login smoke \
         dataset masks patches splits s2 \
-        train train-all eval eval-all test lint format clean nuke gpu-check
+        train train-all train-seeds seed-sweep eval-seeds eval eval-all test lint format clean nuke gpu-check
 
 # ----------------------------------------------------------------------------
 help:
@@ -134,7 +136,7 @@ train:
 	    exit 1 ; \
 	fi
 	$(COMPOSE) run --rm train \
-	    python scripts/train.py --baseline $(BASELINE)
+	    python scripts/train.py --baseline $(BASELINE) $(if $(SEED),--seed $(SEED),)
 
 # Train every baseline whose YAML config exists. Bash loops, not make
 # parallelism, so runs are sequential (GPUs are shared, not parallelised).
@@ -147,6 +149,23 @@ train-all:
 	    echo "==================================================================" ; \
 	    $(MAKE) train BASELINE=$$baseline ; \
 	done
+
+# Seed sweep for one baseline:  make train-seeds BASELINE=s2_unet [SEEDS="1 2 3 4"]
+# Seed 42 is the existing reference run; for the partial fine-tunes (no
+# reference run yet) use SEEDS="42 1 2 3 4".
+train-seeds:
+	@for s in $(SEEDS) ; do $(MAKE) train BASELINE=$(BASELINE) SEED=$$s ; done
+
+# Seed sweep over the five original baselines (4 new seeds each).
+seed-sweep:
+	@for b in pnoa_unet s2_unet naive_fusion_unet dinov2_linear_probe prithvi_linear_probe ; do \
+	    $(MAKE) train-seeds BASELINE=$$b ; \
+	done
+
+# Test-set mean +- std over every seed run -> outputs/seed_sweep.json
+eval-seeds:
+	$(COMPOSE) run --rm train \
+	    python scripts/eval_seeds.py $(if $(BASELINE),--baseline $(BASELINE),)
 
 # Fast end-to-end smoke test: 1 epoch on the val set (the smallest split),
 # limited batches per epoch. Catches schema mismatches and Docker / GPU

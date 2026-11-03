@@ -106,6 +106,9 @@ class OptimizerConfig(BaseModel):
     lr: float = 1.0e-3
     weight_decay: float = 1.0e-4
     betas: tuple[float, float] = (0.9, 0.999)
+    # Partial fine-tuning only: learning rate for the unfrozen encoder
+    # blocks. None = one learning rate (``lr``) for every trainable param.
+    encoder_lr: Optional[float] = None
 
     model_config = ConfigDict(extra="forbid")
 

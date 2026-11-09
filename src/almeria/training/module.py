@@ -72,7 +72,7 @@ class AlmeriaSegmentationModule(pl.LightningModule):
         # ---- Loss ----
         # BCEWithLogitsLoss expects raw logits. pos_weight (if set) lets us
         # upweight the positive class — useful if the dataset is imbalanced;
-        # our train split is ~74 % positive so unweighted BCE is fine, but
+        # greenhouse is ~50 % of training pixels, so unweighted BCE is fine, but
         # the option exists in the config schema for completeness.
         pos_weight = (
             torch.tensor(config.loss.pos_weight)

@@ -75,7 +75,8 @@ telling you to create it.
 
 **Config layer 2 - what to run (`experiments/baselines/<name>/config.yaml`).**
 Each baseline - `s2_unet`, `pnoa_unet`, `naive_fusion_unet`,
-`dinov2_linear_probe`, `prithvi_linear_probe` - is a directory holding a
+`dinov2_linear_probe`, `prithvi_linear_probe`, and the partial fine-tunes
+`dinov2_partial_ft`, `prithvi_partial_ft` - is a directory holding a
 `config.yaml` that defines the *experiment*: model and encoder, batch size,
 epochs, optimizer, scheduler, loss, and W&B group. This is deliberately separate
 from layer 1 - paths are per-machine and private, hyperparameters are
@@ -114,8 +115,10 @@ documented default. See [Quick start](#quick-start) for the train/eval commands.
 both planes: `uv` builds the dataset, then Docker trains and evaluates it -
 running `make train` before the `uv`-side `make dataset` gives you an image with
 nothing to read. Two expectations worth setting: the baseline configs use
-`seed: 42` but `deterministic: false`, so test metrics reproduce **within
-run-to-run noise, not bit-for-bit**; and training **requires a Weights & Biases
+`seed: 42` but `deterministic: false`, so a single run reproduces **within
+run-to-run noise, not bit-for-bit**. For that reason the reported results are
+the mean and standard deviation over five seeds (42, 1, 2, 3, 4) - see
+[Results](#results); and training **requires a Weights & Biases
 account** (it fails with a clear W&B error rather than running offline silently),
 so set `WANDB_API_KEY` or run `make wandb-login` before `make train`.
 
@@ -175,6 +178,15 @@ requires the patches; `make dataset` enforces that order.
 make build && make train-all && make eval-all
 ```
 
+To reproduce the reported five-seed results instead (seven models x five seeds):
+
+```bash
+make seed-sweep SEEDS="42 1 2 3 4"                          # the five baselines
+make train-seeds BASELINE=dinov2_partial_ft  SEEDS="42 1 2 3 4"
+make train-seeds BASELINE=prithvi_partial_ft SEEDS="42 1 2 3 4"
+make eval-seeds                                              # mean +- std -> outputs/seed_sweep.json
+```
+
 ### Where the generated data lands
 
 Everything is written under `$ALMERIA_DATA_ROOT` and is git-ignored:
@@ -202,6 +214,8 @@ make smoke               # cheap end-to-end sanity check
 make train BASELINE=s2_unet
 make train-all           # train every YAML config under experiments/baselines/
 make eval-all            # evaluate every trained baseline on the test split
+make train-seeds BASELINE=s2_unet SEEDS="42 1 2 3 4"   # one model, five seeds
+make eval-seeds          # test-set mean +- std over every seed run
 ```
 
 For host-side scripts (data audit, GEE download, plotting), use the
@@ -235,34 +249,47 @@ See `DATA.md` for full provenance details.
 
 ## Results
 
-Headline test-set numbers (greenhouse-class IoU @ PNOA resolution):
+Test-set greenhouse-class IoU (scored at the mask resolution), mean +- sample
+standard deviation over five seeds (42, 1, 2, 3, 4), ordered by mean:
 
-- PNOA U-Net: 0.874 (ceiling, RGB aerial)
-- DINOv2 ViT-B/14 linear probe on PNOA: 0.870 (frozen self-supervised)
-- S2 U-Net: 0.854 (Sentinel-2 floor)
-- Naive bilinear-upsample fusion U-Net: 0.835 (below either modality alone)
-- Prithvi-EO-1.0-100M linear probe on S2: 0.819 (frozen satellite foundation model)
+| Model | Input at test time | Test IoU |
+|---|---|---|
+| DINOv2 ViT-B/14, last 4 blocks fine-tuned (`dinov2_partial_ft`) | aerial | 0.8828 +- 0.0017 |
+| Aerial U-Net (`pnoa_unet`) | aerial | 0.8778 +- 0.0084 |
+| DINOv2 ViT-B/14 linear probe (`dinov2_linear_probe`) | aerial | 0.8697 +- 0.0002 |
+| Naive fusion U-Net (`naive_fusion_unet`) | aerial + Sentinel-2 | 0.8623 +- 0.0156 |
+| Sentinel-2 U-Net (`s2_unet`) | Sentinel-2 | 0.8480 +- 0.0073 |
+| Prithvi-EO-1.0-100M, last 4 blocks fine-tuned (`prithvi_partial_ft`) | Sentinel-2 | 0.8296 +- 0.0034 |
+| Prithvi-EO-1.0-100M linear probe (`prithvi_linear_probe`) | Sentinel-2 | 0.8183 +- 0.0005 |
 
-The baseline uses **Prithvi-EO-1.0-100M** (ViT-Base,
-~100M parameters); a newer larger variant **Prithvi-EO-2.0-300M**
-(ViT-Large, ~300M parameters) is also available and could be substituted
-in a future revision by changing `backbone_name: prithvi_eo_v2_300_tl`
-and `hidden_dim: 1024` in
-`experiments/baselines/prithvi_linear_probe/config.yaml`. Both load
-cleanly via TerraTorch — see `docs/foundation_models_notes.md`.
+The partial fine-tunes unfreeze the last 4 of 12 transformer blocks and the
+final norm (encoder learning rate 1e-5, head 1e-3); everything else matches the
+probes. Comparisons below use Welch's two-sided t-test on the five per-seed
+scores.
 
-Two methodological findings worth highlighting:
+Two methodological findings:
 
-1. Naive fusion underperforms both unimodal baselines (0.835 vs PNOA's
-   0.874 and S2's 0.854) — motivating principled cross-resolution
-   fusion methods.
-2. Pretrained-feature transfer is asymmetric across modalities: DINOv2
-   frozen features nearly match a trained ResNet on aerial RGB (0.870
-   vs 0.874), but the frozen Prithvi satellite encoder underperforms
-   a trained-from-scratch ResNet on Sentinel-2 (0.819 vs 0.854). This
-   supports *distilling* aerial features into a satellite student
-   rather than relying on off-the-shelf satellite foundation models
-   alone.
+1. **Naive fusion does not exploit the second modality.** Upsampling Sentinel-2
+   and concatenating it with the aerial image lands below the aerial U-Net on
+   average (0.862 vs 0.878) and is the least stable model across seeds (its
+   five runs span 0.835-0.874).
+2. **Pretrained-feature transfer is asymmetric.** On aerial input DINOv2
+   reaches the aerial U-Net's level (0.870 frozen, 0.883 fine-tuned). On
+   Sentinel-2, Prithvi stays below the ImageNet-initialized satellite U-Net
+   even when partially fine-tuned (0.830 vs 0.848, p = 0.003). This supports
+   *distilling* aerial features into a satellite-only model rather than
+   relying on off-the-shelf satellite foundation models alone.
+
+Partial fine-tuning improves both foundation models (DINOv2 +0.013,
+p < 0.001; Prithvi +0.011, p = 0.002). The close gaps - DINOv2 vs the aerial
+U-Net, and naive fusion vs either single-modality U-Net - are not significant
+at five seeds.
+
+The baselines use **Prithvi-EO-1.0-100M** (ViT-Base, ~100M parameters); the
+larger **Prithvi-EO-2.0-300M** (ViT-Large, ~300M parameters) could be
+substituted by changing `backbone_name: prithvi_eo_v2_300_tl` and
+`hidden_dim: 1024` in the Prithvi configs. Both load cleanly via TerraTorch -
+see `docs/foundation_models_notes.md`.
 
 ## Documentation
 

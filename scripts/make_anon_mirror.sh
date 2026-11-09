@@ -66,6 +66,7 @@ rm -f "$OUT_DIR/scripts/make_anon_mirror.sh"
 rm -f "$OUT_DIR/scripts/make_training_figures.py"
 rm -f "$OUT_DIR/scripts/make_forward_figures.py"
 rm -f "$OUT_DIR/scripts/make_patch_figure.py"
+rm -f "$OUT_DIR/scripts/make_seed_dotplot.py"
 rm -f "$OUT_DIR/scripts/fetch_wandb_metrics.py"
 
 # 4. Token replacements.

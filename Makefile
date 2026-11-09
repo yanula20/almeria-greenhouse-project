@@ -151,12 +151,12 @@ train-all:
 	done
 
 # Seed sweep for one baseline:  make train-seeds BASELINE=s2_unet [SEEDS="1 2 3 4"]
-# Seed 42 is the existing reference run; for the partial fine-tunes (no
-# reference run yet) use SEEDS="42 1 2 3 4".
+# The default SEEDS adds seeds 1-4 to an existing seed-42 run; pass
+# SEEDS="42 1 2 3 4" to train all five (as for the reported results).
 train-seeds:
 	@for s in $(SEEDS) ; do $(MAKE) train BASELINE=$(BASELINE) SEED=$$s ; done
 
-# Seed sweep over the five original baselines (4 new seeds each).
+# Seed sweep over the five baselines (SEEDS per baseline, as above).
 seed-sweep:
 	@for b in pnoa_unet s2_unet naive_fusion_unet dinov2_linear_probe prithvi_linear_probe ; do \
 	    $(MAKE) train-seeds BASELINE=$$b ; \

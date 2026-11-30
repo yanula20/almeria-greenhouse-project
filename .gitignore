@@ -107,3 +107,6 @@ docs/section_explainers.md
 /Claude outputs/
 almeria_paper_updates_*.zip
 _backup_pre_AAAI_fixes_*/
+
+# Local pre-edit snapshot folders (never commit)
+/_backup_*/
